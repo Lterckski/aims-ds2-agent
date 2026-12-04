@@ -751,6 +751,60 @@ st.markdown(
         box-shadow: 0 2px 12px rgba(20, 184, 166, 0.30) !important;
     }
 
+    /* Python-backed pill switcher (identical look to stTabs, zero hidden-tab lag) */
+    [class*="st-key-nav_pill_bar"] {
+        display: inline-flex !important;
+        width: fit-content !important;
+        max-width: 100% !important;
+        gap: 0.28rem !important;
+        padding: 0.28rem !important;
+        background: rgba(16, 20, 26, 0.80) !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.09) !important;
+        border-radius: 999px !important;
+        box-shadow: var(--aims-glass-highlight) !important;
+        margin-bottom: 1.15rem !important;
+    }
+    [class*="st-key-nav_pill_bar"] [data-testid="stHorizontalBlock"],
+    [class*="st-key-nav_pill_bar"] > div {
+        gap: 0.28rem !important;
+        width: auto !important;
+    }
+    [class*="st-key-nav_tab_"] button {
+        border-radius: 999px !important;
+        padding: 0.48rem 1.2rem !important;
+        min-height: 38px !important;
+        border: none !important;
+        background: transparent !important;
+        color: #94a3b8 !important;
+        box-shadow: none !important;
+        transition: background-color 160ms var(--aims-ease),
+                    color 160ms var(--aims-ease) !important;
+    }
+    [class*="st-key-nav_tab_"] button:hover {
+        background: rgba(255, 255, 255, 0.06) !important;
+        color: #f1f5f9 !important;
+        transform: none !important;
+        box-shadow: none !important;
+    }
+    [class*="st-key-nav_tab_"] button[kind="primary"] {
+        background: var(--aims-accent-deep) !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 12px rgba(20, 184, 166, 0.30) !important;
+    }
+    [class*="st-key-nav_tab_"] button[kind="primary"]:hover {
+        background: var(--aims-accent) !important;
+        color: #ffffff !important;
+    }
+    [class*="st-key-nav_tab_"] button p {
+        font-size: 0.9rem !important;
+        font-weight: 600 !important;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+        color: inherit !important;
+        margin: 0 !important;
+    }
+
     /* Framed neutral glass KPI metric cards */
     [data-testid="stMetric"] {
         background: var(--aims-surface-card);
@@ -1688,7 +1742,6 @@ def _render_side_chat(key_prefix: str, language: str) -> None:
         pending_q = st.session_state.pending_prompt
         if pending_q:
             st.session_state.pending_prompt = None
-            st.session_state.pending_from_sidebar = False
 
         with chat_box:
             drawer_hero = st.empty()
@@ -1725,8 +1778,8 @@ if "messages" not in st.session_state:
 if "pending_prompt" not in st.session_state:
     st.session_state.pending_prompt = None
 
-if "pending_from_sidebar" not in st.session_state:
-    st.session_state.pending_from_sidebar = False
+if "active_tab" not in st.session_state:
+    st.session_state.active_tab = "chat"
 
 if "active_language" not in st.session_state:
     st.session_state.active_language = "Auto"
@@ -1737,9 +1790,15 @@ if "translation_cache" not in st.session_state:
 if "map_chat_open" not in st.session_state:
     st.session_state.map_chat_open = False
 
+
 def _queue_sidebar_prompt(prompt_text: str) -> None:
     st.session_state.pending_prompt = prompt_text
-    st.session_state.pending_from_sidebar = True
+    if st.session_state.get("active_tab") == "map":
+        st.session_state.map_chat_open = True
+
+
+def _set_active_tab(tab_name: str) -> None:
+    st.session_state.active_tab = tab_name
 
 
 # ---------- Sidebar ----------
@@ -1835,26 +1894,34 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_chat, tab_map = st.tabs([f":material/forum: {t('tab_chat')}", f":material/map: {t('tab_map')}"])
+with st.container(key="nav_pill_bar", horizontal=True):
+    st.button(
+        t("tab_chat"),
+        key="nav_tab_chat",
+        icon=":material/forum:",
+        type="primary" if st.session_state.active_tab == "chat" else "secondary",
+        on_click=_set_active_tab,
+        args=("chat",),
+    )
+    st.button(
+        t("tab_map"),
+        key="nav_tab_map",
+        icon=":material/map:",
+        type="primary" if st.session_state.active_tab == "map" else "secondary",
+        on_click=_set_active_tab,
+        args=("map",),
+    )
 
 # ---------- Tab 1: Chat ----------
-# A fragment reruns only itself, so asking a question no longer reloads the whole page (map, tabs, sidebar).
+# A fragment reruns only itself, so asking a question never reloads the sidebar or header.
 @st.fragment
 def _chat_panel(language: str) -> None:
     with st.container(key="main_chat_shell"):
         chat_scroll = st.container(key="main_chat_scroll", border=False)
         user_input = st.chat_input(t("chat_placeholder"), key="main_chat_input_widget")
 
-        sidebar_to_drawer = bool(
-            st.session_state.pending_prompt
-            and st.session_state.get("pending_from_sidebar")
-            and st.session_state.map_chat_open
-        )
-        prompt = user_input or (None if sidebar_to_drawer else st.session_state.pending_prompt)
-        from_sidebar = bool(not user_input and prompt and st.session_state.get("pending_from_sidebar"))
-        if not sidebar_to_drawer:
-            st.session_state.pending_prompt = None
-            st.session_state.pending_from_sidebar = False
+        prompt = user_input or st.session_state.pending_prompt
+        st.session_state.pending_prompt = None
 
         with chat_scroll:
             if not st.session_state.messages and not prompt:
@@ -1887,15 +1954,12 @@ def _chat_panel(language: str) -> None:
 
         if prompt:
             _answer_live(prompt, language, chat_scroll)
-            if from_sidebar:
-                st.session_state.map_chat_open = True
 
 
-with tab_chat:
+if st.session_state.active_tab == "chat":
     _chat_panel(language)
-
-# ---------- Tab 2: Interactive Hazard Map ----------
-with tab_map:
+else:
+    # ---------- Tab 2: Interactive Hazard Map ----------
     # Render the fixed right-edge drawer before the heavy PyDeck map so clicked Quick Prompts appear instantly.
     if st.session_state.map_chat_open:
         _render_side_chat("map_sidebar", language)
