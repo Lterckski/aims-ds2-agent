@@ -96,6 +96,13 @@ if "messages" not in st.session_state:
 if "pending_prompt" not in st.session_state:
     st.session_state.pending_prompt = None
 
+if "active_language" not in st.session_state:
+    st.session_state.active_language = "Auto"
+
+if "translation_cache" not in st.session_state:
+    # (language, message_count) -> list[str] of translated message contents
+    st.session_state.translation_cache = {}
+
 # ---------- Sidebar ----------
 with st.sidebar:
     st.markdown("### 🌍 A.I.M.S")
@@ -110,6 +117,7 @@ with st.sidebar:
 
     if st.button("New conversation", use_container_width=True):
         st.session_state.messages = []
+        st.session_state.translation_cache = {}
         if "agent" in st.session_state:
             st.session_state.agent.reset()
         st.rerun()
@@ -128,6 +136,29 @@ with st.sidebar:
     for ds_name, ok in status.items():
         icon = "🟢" if ok else "⚪"
         st.text(f"{icon} {ds_name}")
+
+# Translate existing chat messages when the user switches the Response language selector
+if language != st.session_state.active_language:
+    st.session_state.active_language = language
+    if st.session_state.messages and language != "Auto":
+        cache_key = (language, len(st.session_state.messages))
+        if cache_key in st.session_state.translation_cache:
+            translated = st.session_state.translation_cache[cache_key]
+        else:
+            originals = [m.get("original_content", m["content"]) for m in st.session_state.messages]
+            with st.spinner(f"Translating conversation to {language}..."):
+                try:
+                    translated = _get_agent().translate_texts(originals, language)
+                    st.session_state.translation_cache[cache_key] = translated
+                except Exception:
+                    translated = originals
+        for m, new_text in zip(st.session_state.messages, translated):
+            m.setdefault("original_content", m["content"])
+            m["content"] = new_text
+    elif st.session_state.messages and language == "Auto":
+        for m in st.session_state.messages:
+            if "original_content" in m:
+                m["content"] = m["original_content"]
 
 # ---------- Hero Header ----------
 st.markdown(
@@ -166,7 +197,7 @@ with tab_chat:
         st.session_state.pending_prompt = None
 
     if prompt:
-        st.session_state.messages.append({"role": "user", "content": prompt})
+        st.session_state.messages.append({"role": "user", "content": prompt, "original_content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)
 
@@ -191,7 +222,9 @@ with tab_chat:
             if meta:
                 st.caption(meta)
 
-        st.session_state.messages.append({"role": "assistant", "content": answer, "meta": meta})
+        st.session_state.messages.append(
+            {"role": "assistant", "content": answer, "original_content": answer, "meta": meta}
+        )
 
 # ---------- Tab 2: Interactive Hazard Map ----------
 with tab_map:
