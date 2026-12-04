@@ -18,43 +18,199 @@ st.set_page_config(
     page_title="A.I.M.S | Air In My Street",
     page_icon="🌍",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
-# Subtle DS2 teal styling for a clean, modern demo look
+# Crafted civic UI styling: clean hierarchy, hover/press micro interactions, smooth entrance motion
 st.markdown(
     """
     <style>
-    .stDeployButton, [data-testid="stAppDeployButton"] {
-        display: none;
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+    :root {
+        --aims-ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --aims-teal: #14b8a6;
+        --aims-teal-deep: #0d5c63;
+        --aims-border: rgba(148, 163, 184, 0.18);
+        --aims-surface: rgba(255, 255, 255, 0.03);
     }
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    h1, h2, h3, h4, .hero-title {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+        letter-spacing: -0.02em;
+    }
+
+    /* Hide Streamlit default chrome clutter */
+    .stDeployButton, [data-testid="stAppDeployButton"], #MainMenu {
+        display: none !important;
+    }
+
+    /* Smooth entrance keyframes */
+    @keyframes aimsFadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Tab content & chat message page/turn transitions */
+    [data-baseweb="tab-panel"] {
+        animation: aimsFadeUp 320ms var(--aims-ease) both;
+    }
+
+    [data-testid="stChatMessage"] {
+        animation: aimsFadeUp 280ms var(--aims-ease) both;
+        border: 1px solid var(--aims-border);
+        border-radius: 14px;
+        padding: 0.9rem 1.15rem !important;
+        margin-bottom: 0.75rem;
+        background: var(--aims-surface);
+        transition: border-color 180ms var(--aims-ease), box-shadow 180ms var(--aims-ease);
+    }
+    [data-testid="stChatMessage"]:hover {
+        border-color: rgba(20, 184, 166, 0.35);
+    }
+
+    /* Hero header card */
     .hero-card {
-        background: linear-gradient(135deg, #0d5c63 0%, #147a74 55%, #0f3d4c 100%);
-        padding: 1.35rem 1.6rem;
-        border-radius: 16px;
+        background: linear-gradient(135deg, #0b4f56 0%, #116d6e 52%, #0d3645 100%);
+        padding: 1.4rem 1.75rem;
+        border-radius: 18px;
         color: #ffffff;
-        margin-bottom: 1rem;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        margin-bottom: 1.15rem;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+        animation: aimsFadeUp 320ms var(--aims-ease) both;
+    }
+    .hero-badge {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.22rem 0.6rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #ccfbf1;
+        margin-bottom: 0.5rem;
     }
     .hero-title {
         font-size: 1.75rem;
         font-weight: 800;
-        margin: 0 0 0.25rem 0;
-        letter-spacing: 0.01em;
+        margin: 0 0 0.28rem 0;
+        line-height: 1.15;
     }
     .hero-sub {
-        font-size: 0.98rem;
-        opacity: 0.92;
+        font-size: 0.96rem;
+        color: rgba(255, 255, 255, 0.88);
         margin: 0;
+        max-width: 780px;
+        line-height: 1.45;
     }
+
+    /* Tactile hover & press animations on all buttons */
+    .stButton > button {
+        border-radius: 11px !important;
+        border: 1px solid var(--aims-border) !important;
+        font-weight: 500 !important;
+        text-align: left !important;
+        transition: transform 160ms var(--aims-ease),
+                    border-color 160ms var(--aims-ease),
+                    background-color 160ms var(--aims-ease),
+                    box-shadow 160ms var(--aims-ease) !important;
+    }
+    .stButton > button:hover {
+        transform: translateY(-2px);
+        border-color: rgba(20, 184, 166, 0.65) !important;
+        box-shadow: 0 6px 18px rgba(13, 92, 99, 0.22) !important;
+    }
+    .stButton > button:active {
+        transform: translateY(0px) scale(0.985) !important;
+        box-shadow: 0 2px 6px rgba(13, 92, 99, 0.15) !important;
+    }
+
+    /* Refined Tabs */
+    [data-baseweb="tab-list"] {
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    [data-baseweb="tab"] {
+        border-radius: 10px 10px 0 0 !important;
+        padding: 0.55rem 1.05rem !important;
+        font-weight: 600 !important;
+        transition: background-color 180ms var(--aims-ease), color 180ms var(--aims-ease) !important;
+    }
+    [data-baseweb="tab"]:hover {
+        background-color: rgba(20, 184, 166, 0.08) !important;
+    }
+
+    /* Framed KPI metric cards with subtle lift */
+    [data-testid="stMetric"] {
+        background: var(--aims-surface);
+        border: 1px solid var(--aims-border);
+        border-radius: 14px;
+        padding: 0.85rem 1.05rem;
+        animation: aimsFadeUp 300ms var(--aims-ease) both;
+        transition: transform 180ms var(--aims-ease), border-color 180ms var(--aims-ease);
+    }
+    [data-testid="stMetric"]:hover {
+        transform: translateY(-2px);
+        border-color: rgba(20, 184, 166, 0.45);
+    }
+
+    /* Legend & tool pills */
     .legend-pill {
         display: inline-block;
-        padding: 0.25rem 0.65rem;
+        padding: 0.26rem 0.72rem;
         border-radius: 999px;
-        font-size: 0.82rem;
+        font-size: 0.78rem;
         font-weight: 600;
-        margin-right: 0.45rem;
-        margin-bottom: 0.4rem;
+        margin-right: 0.4rem;
+        margin-bottom: 0.45rem;
         color: #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+        transition: transform 150ms var(--aims-ease);
+    }
+    .legend-pill:hover {
+        transform: translateY(-1px);
+    }
+
+    .tool-badge {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(20, 184, 166, 0.14);
+        color: #5eead4;
+        border: 1px solid rgba(20, 184, 166, 0.28);
+        margin-right: 0.35rem;
+        margin-top: 0.25rem;
+    }
+
+    .welcome-box {
+        border: 1px solid var(--aims-border);
+        border-radius: 16px;
+        padding: 1.25rem 1.4rem;
+        background: var(--aims-surface);
+        margin-bottom: 1rem;
+        animation: aimsFadeUp 320ms var(--aims-ease) both;
+    }
+
+    /* Respect reduced motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
     }
     </style>
     """,
@@ -68,6 +224,13 @@ SAMPLE_QUESTIONS = [
     "Compare air quality and bike sharing between Murska Sobota and Cluj Napoca.",
     "Which districts and settlements in Murska Sobota are covered?",
     "Where can I find free ClujBike bicycles right now?",
+]
+
+STARTER_CARDS = [
+    ("🌬️ Check Live Air Quality", SAMPLE_QUESTIONS[0]),
+    ("🔍 Audit Data Quality", SAMPLE_QUESTIONS[1]),
+    ("🚲 Plan a Clean Commute", SAMPLE_QUESTIONS[2]),
+    ("🌍 Compare Slovenia and Romania", SAMPLE_QUESTIONS[3]),
 ]
 
 LANGUAGES = [
@@ -85,9 +248,17 @@ def _get_agent() -> AIMSAgent:
     return st.session_state.agent
 
 
-@st.cache_data(ttl=120, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def _cached_map_data(city_key: str) -> dict:
     return get_map_data(city_key)
+
+
+def _render_tool_badges(tools_used: list[str], model_used: str) -> None:
+    if not tools_used and not model_used:
+        return
+    pills = "".join(f"<span class='tool-badge'>⚡ {t}</span>" for t in tools_used)
+    model_pill = f"<span class='tool-badge' style='opacity:0.75;'>{model_used}</span>" if model_used else ""
+    st.markdown(f"<div style='margin-top:0.35rem;'>{pills}{model_pill}</div>", unsafe_allow_html=True)
 
 
 if "messages" not in st.session_state:
@@ -100,7 +271,6 @@ if "active_language" not in st.session_state:
     st.session_state.active_language = "Auto"
 
 if "translation_cache" not in st.session_state:
-    # (language, message_count) -> list[str] of translated message contents
     st.session_state.translation_cache = {}
 
 # ---------- Sidebar ----------
@@ -112,10 +282,10 @@ with st.sidebar:
         "Response language",
         LANGUAGES,
         index=0,
-        help="Auto matches your question language, or choose English, Slovenian, Romanian, or Greek.",
+        help="Switch anytime to translate the conversation into English, Slovenian, Romanian, or Greek.",
     )
 
-    if st.button("New conversation", use_container_width=True):
+    if st.button("✨ New conversation", use_container_width=True):
         st.session_state.messages = []
         st.session_state.translation_cache = {}
         if "agent" in st.session_state:
@@ -123,19 +293,18 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-    st.markdown("#### Try asking")
+    st.markdown("#### Quick Prompts")
     for idx, q in enumerate(SAMPLE_QUESTIONS):
         if st.button(q, key=f"sample_{idx}", use_container_width=True):
             st.session_state.pending_prompt = q
 
     st.divider()
-    st.markdown("#### Live DS2 Connector Status")
     status = connector.dataset_status()
     connected = sum(1 for ok in status.values() if ok)
-    st.caption(f"{connected} of {len(status)} datasets connected")
-    for ds_name, ok in status.items():
-        icon = "🟢" if ok else "⚪"
-        st.text(f"{icon} {ds_name}")
+    with st.expander(f"🟢 DS2 Connector ({connected} of {len(status)} live)", expanded=False):
+        for ds_name, ok in status.items():
+            icon = "🟢" if ok else "⚪"
+            st.text(f"{icon} {ds_name}")
 
 # Translate existing chat messages when the user switches the Response language selector
 if language != st.session_state.active_language:
@@ -164,10 +333,11 @@ if language != st.session_state.active_language:
 st.markdown(
     """
     <div class="hero-card">
+        <span class="hero-badge">DS2 Live Pilot Intelligence · Slovenia &amp; Romania</span>
         <p class="hero-title">🌍 A.I.M.S · Air In My Street</p>
         <p class="hero-sub">
-            Plain everyday answers and an interactive live air hazard map powered by DS2 Connector pilot data
-            for Murska Sobota (Slovenia) and Cluj Napoca (Romania).
+            Plain everyday answers and an interactive live air hazard map powered directly by DS2 Connector
+            pilot data for Murska Sobota and Cluj Napoca.
         </p>
     </div>
     """,
@@ -179,17 +349,32 @@ tab_chat, tab_map = st.tabs(["💬 Ask Air In My Street", "🗺️ Live Air Haza
 # ---------- Tab 1: Chat ----------
 with tab_chat:
     if not st.session_state.messages:
-        st.info(
-            "Ask any question below or pick a starter prompt from the sidebar. "
-            "You can also switch to the **Live Air Hazard Map** tab to explore shaded districts, "
-            "air sensors, traffic counters, and bike stations."
+        st.markdown(
+            """
+            <div class="welcome-box">
+                <h4 style="margin:0 0 0.35rem 0;">What would you like to know about your neighborhood?</h4>
+                <p style="margin:0; opacity:0.82; font-size:0.92rem;">
+                    Pick a starter card below, type your own question, or open the
+                    <strong>Live Air Hazard Map</strong> tab to explore shaded districts, traffic roads, and bike stations.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
+        r1c1, r1c2 = st.columns(2, gap="small")
+        r2c1, r2c2 = st.columns(2, gap="small")
+        grid_cols = [r1c1, r1c2, r2c1, r2c2]
+        for idx, (col, (title, q_text)) in enumerate(zip(grid_cols, STARTER_CARDS)):
+            with col:
+                if st.button(f"{title}\n\n{q_text}", key=f"starter_card_{idx}", use_container_width=True):
+                    st.session_state.pending_prompt = q_text
+                    st.rerun()
 
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
-            if msg["role"] == "assistant" and msg.get("meta"):
-                st.caption(msg["meta"])
+            if msg["role"] == "assistant":
+                _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
 
     user_input = st.chat_input("Ask about air quality, traffic, bike stations, or compare cities...")
     prompt = user_input or st.session_state.pending_prompt
@@ -209,21 +394,22 @@ with tab_chat:
                     answer = result["text"]
                     tools_used = result["tools_used"]
                     model_used = result["model"]
-                    meta = (
-                        f"DS2 Connector tools: `{'`, `'.join(tools_used)}` · Model: `{model_used}`"
-                        if tools_used
-                        else f"Model: `{model_used}`"
-                    )
                 except Exception as exc:
                     answer = f"Sorry, I could not reach the data right now: `{exc}`"
-                    meta = ""
+                    tools_used = []
+                    model_used = ""
 
             st.markdown(answer)
-            if meta:
-                st.caption(meta)
+            _render_tool_badges(tools_used, model_used)
 
         st.session_state.messages.append(
-            {"role": "assistant", "content": answer, "original_content": answer, "meta": meta}
+            {
+                "role": "assistant",
+                "content": answer,
+                "original_content": answer,
+                "tools_used": tools_used,
+                "model_used": model_used,
+            }
         )
 
 # ---------- Tab 2: Interactive Hazard Map ----------
@@ -244,7 +430,7 @@ with tab_map:
             label_visibility="collapsed",
         )
     with col_refresh:
-        if st.button("Refresh live data", use_container_width=True):
+        if st.button("🔄 Refresh", use_container_width=True):
             _cached_map_data.clear()
             st.rerun()
 
@@ -257,6 +443,16 @@ with tab_map:
     city_key = "cluj" if "Cluj" in map_city else "murska sobota"
     with st.spinner(f"Loading live hazard map from DS2 Connector for {map_city}..."):
         mdata = _cached_map_data(city_key)
+
+    tooltip_cfg = {
+        "html": "<div style='max-width:220px; white-space:normal; line-height:1.35; font-size:12px;'>{label}</div>",
+        "style": {
+            "backgroundColor": "#1e293b",
+            "color": "#f8fafc",
+            "borderRadius": "8px",
+            "padding": "6px 10px",
+        },
+    }
 
     if city_key == "murska sobota":
         c1, c2, c3 = st.columns(3)
@@ -305,7 +501,6 @@ with tab_map:
         col_map, col_guide = st.columns([2.6, 1.4], gap="medium")
         with col_map:
             layers = []
-            # 1. District hazard shading (Project NOAH area overlay)
             if show_air and mdata.get("polygons"):
                 poly_df = pd.DataFrame(mdata["polygons"])
                 layers.append(
@@ -319,7 +514,6 @@ with tab_map:
                         pickable=True,
                     )
                 )
-            # 2. Wide organic pollution heatmap (yellow -> orange -> red, letting street textures show through)
             if show_air and mdata.get("points"):
                 aq_df = pd.DataFrame(mdata["points"])
                 layers.append(
@@ -341,7 +535,6 @@ with tab_map:
                         ],
                     )
                 )
-            # 3. Google Maps style colored traffic road lines from real MOMS street geometries
             if show_traffic and mdata.get("traffic_paths"):
                 path_df = pd.DataFrame(mdata["traffic_paths"])
                 layers.append(
@@ -359,7 +552,6 @@ with tab_map:
                         auto_highlight=True,
                     )
                 )
-            # 4. Clean flat sensor markers for hover tooltips
             if show_air and mdata.get("points"):
                 aq_df = pd.DataFrame(mdata["points"])
                 layers.append(
@@ -409,21 +601,13 @@ with tab_map:
                     map_style=basemap_url,
                     initial_view_state=view,
                     layers=layers,
-                    tooltip={
-                        "html": "<div style='max-width:220px; white-space:normal; line-height:1.35; font-size:12px;'>{label}</div>",
-                        "style": {
-                            "backgroundColor": "#1e293b",
-                            "color": "#f8fafc",
-                            "borderRadius": "8px",
-                            "padding": "6px 10px",
-                        },
-                    },
+                    tooltip=tooltip_cfg,
                 ),
                 use_container_width=True,
             )
             st.caption(
-                "Hover over any shaded district or sensor dot for live readings. "
-                "Data source: DS2 Connector (MOMS Air quality measurements v2, MOMS Traffic count v2, MOMS Get Geo, MOMS City Districts)."
+                "Hover over any shaded district, colored traffic road, or sensor dot for live readings. "
+                "Data source: DS2 Connector (MOMS Air quality measurements v2, MOMS Traffic count v2, MOMS Get Geo, MOMS City Districts, MOMS Streets)."
             )
 
         with col_guide:
@@ -528,15 +712,7 @@ with tab_map:
                     map_style=basemap_url,
                     initial_view_state=view,
                     layers=layers,
-                    tooltip={
-                        "html": "<div style='max-width:220px; white-space:normal; line-height:1.35; font-size:12px;'>{label}</div>",
-                        "style": {
-                            "backgroundColor": "#1e293b",
-                            "color": "#f8fafc",
-                            "borderRadius": "8px",
-                            "padding": "6px 10px",
-                        },
-                    },
+                    tooltip=tooltip_cfg,
                 ),
                 use_container_width=True,
                 on_select="rerun",
@@ -548,7 +724,6 @@ with tab_map:
                 "Data source: DS2 Connector (ClujBike Stations, Cluj Airquality History)."
             )
 
-        # Resolve clicked station from pydeck selection, or let user pick from dropdown
         clicked_name = None
         if chart_state and getattr(chart_state, "selection", None):
             objects = chart_state.selection.get("objects", {})
@@ -561,12 +736,16 @@ with tab_map:
             st.markdown("#### Bike Station Details")
             station_names = [s["name"] for s in stations]
             default_idx = station_names.index(clicked_name) if clicked_name in station_names else 0
-            selected_name = st.selectbox(
-                "Selected station",
-                station_names,
-                index=default_idx,
-                label_visibility="collapsed",
-            ) if station_names else None
+            selected_name = (
+                st.selectbox(
+                    "Selected station",
+                    station_names,
+                    index=default_idx,
+                    label_visibility="collapsed",
+                )
+                if station_names
+                else None
+            )
 
             sel = next((s for s in stations if s["name"] == selected_name), None)
             if sel:
