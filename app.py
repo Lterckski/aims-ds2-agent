@@ -1682,9 +1682,14 @@ def _render_side_chat(key_prefix: str, language: str) -> None:
         )
 
         chat_box = st.container(key="map_sidebar_messages", border=False)
+        pending_q = st.session_state.pending_prompt
+        if pending_q:
+            st.session_state.pending_prompt = None
+            st.session_state.pending_from_sidebar = False
+
         with chat_box:
             drawer_hero = st.empty()
-            if not st.session_state.messages:
+            if not st.session_state.messages and not pending_q:
                 drawer_hero.markdown(
                     f"""
                     <div class="drawer-hero" style="padding:2.2rem 0.75rem 1rem 0.75rem;">
@@ -1705,9 +1710,12 @@ def _render_side_chat(key_prefix: str, language: str) -> None:
             q = st.chat_input(t("drawer_placeholder"), key=f"{key_prefix}_chat_widget")
             st.caption(t("drawer_caption"))
 
-        if q and q.strip():
+        prompt_to_run = (q.strip() if q and q.strip() else None) or pending_q
+        if prompt_to_run:
             drawer_hero.empty()
-            _answer_live(q.strip(), language, chat_box)
+            _answer_live(prompt_to_run, language, chat_box)
+            if pending_q:
+                st.rerun(scope="app")
 
 
 if "messages" not in st.session_state:
@@ -1715,6 +1723,9 @@ if "messages" not in st.session_state:
 
 if "pending_prompt" not in st.session_state:
     st.session_state.pending_prompt = None
+
+if "pending_from_sidebar" not in st.session_state:
+    st.session_state.pending_from_sidebar = False
 
 if "active_language" not in st.session_state:
     st.session_state.active_language = "Auto"
@@ -1761,6 +1772,7 @@ with st.sidebar:
     for idx, q in enumerate(t("samples")):
         if st.button(q, key=f"sample_{idx}", use_container_width=True):
             st.session_state.pending_prompt = q
+            st.session_state.pending_from_sidebar = True
 
     st.divider()
     status = connector.dataset_status()
@@ -1823,8 +1835,16 @@ def _chat_panel(language: str) -> None:
         chat_scroll = st.container(key="main_chat_scroll", border=False)
         user_input = st.chat_input(t("chat_placeholder"), key="main_chat_input_widget")
 
-        prompt = user_input or st.session_state.pending_prompt
-        st.session_state.pending_prompt = None
+        sidebar_to_drawer = bool(
+            st.session_state.pending_prompt
+            and st.session_state.get("pending_from_sidebar")
+            and st.session_state.map_chat_open
+        )
+        prompt = user_input or (None if sidebar_to_drawer else st.session_state.pending_prompt)
+        from_sidebar = bool(not user_input and prompt and st.session_state.get("pending_from_sidebar"))
+        if not sidebar_to_drawer:
+            st.session_state.pending_prompt = None
+            st.session_state.pending_from_sidebar = False
 
         with chat_scroll:
             if not st.session_state.messages and not prompt:
@@ -1857,6 +1877,8 @@ def _chat_panel(language: str) -> None:
 
         if prompt:
             _answer_live(prompt, language, chat_scroll)
+            if from_sidebar:
+                st.session_state.map_chat_open = True
 
 
 with tab_chat:
