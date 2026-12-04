@@ -25,6 +25,32 @@ the same time. Everyone reads this file before starting and updates it after fin
 If `git pull` shows a **merge conflict** (two people changed the same lines), stop and
 ask a teammate. Do not delete someone else's work to make the conflict go away.
 
+### First-time teammate setup
+
+1. **Clone & open the repo folder directly** (open `aims-ds2-agent/` in Antigravity or Claude so `AGENTS.md` / `CLAUDE.md` auto-load):
+   ```bash
+   git clone https://github.com/Lterckski/aims-ds2-agent.git
+   cd aims-ds2-agent
+   ```
+2. **Create `.venv` and install packages** (Python 3.11+):
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate        # Windows: .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+3. **Create your local `.env`** (never commit it):
+   ```bash
+   cp .env.example .env             # Windows: copy .env.example .env
+   ```
+   Paste `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) and, once shared at kick-off, `DS2_CONNECTOR_URL` and `DS2_CONNECTOR_API_KEY`.
+4. **Role-specific tools:**
+   - **P1 (Data):** `curl` (built-in) or Postman.
+   - **P2 (Agent):** Test your Gemini key:
+     ```bash
+     python -c "from dotenv import load_dotenv; from google import genai; load_dotenv(); print(genai.Client().models.generate_content(model='gemini-3.5-flash', contents='Say ok').text)"
+     ```
+   - **P3 (Packaging):** Install Docker Desktop and Helm (`brew install helm` on macOS), verify `docker --version && helm version`, and sign in to Docker Hub (or `ghcr.io`).
+
 ---
 
 ## 2. Project in one minute
@@ -117,12 +143,11 @@ _Update this block whenever something important changes._
 - **Works now:** skeleton only (no agent logic written before kick-off). Local toolchain verified:
   - Python `3.12.16` in `.venv` (`google-genai 3.7.0`, `streamlit 1.68.0`, `requests 2.34.2`, `python-dotenv 1.2.4`)
   - `GEMINI_API_KEY` in `.env` tested live with `gemini-3.5-flash` + automatic function calling (passed)
-  - Docker Desktop `29.10.1` running; Helm `v4.3.2` installed
+  - Docker Desktop `29.10.1` running (signed in to Docker Hub); Helm `v4.3.2` installed
   - GitHub CLI (`gh`) authenticated as `Lterckski`
 - **Waiting on:**
   - DS2 Connector URL, API key, and sandbox login (shared at 5:00 PM kick-off)
   - DS2 CONT example chart & Marketplace upload steps (5:15 PM walk-through)
-  - Container registry login (`ghcr.io` needs `write:packages` scope, or Docker Hub login)
 - **Next step:** at 5:00 PM kick-off, fill in `DS2_CONNECTOR_URL` / `DS2_CONNECTOR_API_KEY` in `.env`, then start Task #2 (`connector.py`) and Task #7/#8 (`agent.py` + `app.py` skeleton).
 
 ---
@@ -166,6 +191,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 4:58 PM | Antigravity | Added first-time teammate setup instructions to `HANDOFF.md` and noted Docker Hub sign-in |
 | 4 Dec, 4:54 PM | Antigravity | Installed Helm v4.3.2, verified Docker 29.10.1 + Python 3.12 `.venv` + `GEMINI_API_KEY` (`gemini-3.5-flash` AFC smoke test), synced timetable & readiness notes into `HANDOFF.md` |
 | 4 Dec, before kick-off | Claude | Added HANDOFF.md, AGENTS.md and CLAUDE.md (docs only, no agent logic) |
 | 4 Dec, ~4:30 PM | Team | Pushed project skeleton (stubs only) |
