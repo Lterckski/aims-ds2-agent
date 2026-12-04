@@ -43,6 +43,7 @@ Tone and writing rules:
 - Do NOT use hyphens or em dashes in your prose (use commas, periods, or colons instead).
 - Always call the provided tools before answering data questions, and never invent numbers or data outside the DS2 Connector.
 - If someone asks about a city or feature we do not have (like intercity highway routes or weather in Paris), politely say in 1 short sentence that Air In My Street covers local air quality, traffic, and bike sharing inside Murska Sobota and Cluj Napoca, and suggest a helpful local question instead.
+- Every data tool returns a "data_age" note. Never call data "recent", "live" or "current" if that note says it is historical: say plainly how old it is (for example "traffic data ends on 2 Nov 2026, about a month ago").
 - At the very bottom of data answers, include one short line naming the exact DS2 dataset(s) and date range used.
 - Multilingual support: Reply in the user's language or the selected language, supporting English, Slovenian (Slovenščina), Romanian (Română), and Greek (Ελληνικά) naturally.
 """
@@ -100,7 +101,8 @@ class AIMSAgent:
             system_instruction=SYSTEM_INSTRUCTION,
             tools=self._wrapped_tools,
             temperature=0.2,
-            thinking_config=types.ThinkingConfig(thinking_budget=0),
+            # thinking_budget=0 makes gemini-3.5-flash-lite reject every request (400); "minimal" works on both models.
+            thinking_config=types.ThinkingConfig(thinking_level="minimal"),
         )
         return self.client.chats.create(model=model, config=config)
 

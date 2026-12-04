@@ -110,6 +110,22 @@ def _resolve_moms_district(entity_id: int) -> dict[str, Any]:
     return info
 
 
+def _data_age(latest_iso: str | None) -> dict[str, Any]:
+    """How old the newest reading is, so the agent never calls old data 'recent' or 'live'."""
+    if not latest_iso:
+        return {"newest_reading": None, "note": "Unknown age."}
+    try:
+        latest = datetime.fromisoformat(latest_iso.replace("Z", "+00:00"))
+    except ValueError:
+        return {"newest_reading": latest_iso, "note": "Unknown age."}
+    hours = (datetime.now(timezone.utc) - latest).total_seconds() / 3600
+    if hours < 24:
+        note = f"Live: newest reading is {max(hours, 0):.0f} hours old."
+    else:
+        note = f"Historical, NOT live: newest reading is {hours / 24:.0f} days old ({latest_iso[:10]}). Say this to the user."
+    return {"newest_reading": latest_iso, "hours_old": round(hours, 1), "note": note}
+
+
 def _rate_pollutant(name: str, value: float | None) -> str:
     if value is None:
         return "no data"
@@ -193,6 +209,7 @@ def get_air_quality(
             "dataset": "Cluj Airquality History (cluj-airquality-history)",
             "records_analyzed": len(rows),
             "time_range": {"from": stamps[0] if stamps else None, "to": stamps[-1] if stamps else None},
+            "data_age": _data_age(stamps[-1] if stamps else None),
             "pollutants": {
                 "pm10": {
                     "unit": "µg/m³",
@@ -285,6 +302,7 @@ def get_air_quality(
         "total_records_in_connector": payload["total"],
         "records_analyzed": len(items),
         "time_range": {"from": times[0], "to": times[-1]},
+        "data_age": _data_age(times[-1]),
         "pollutants": pollutant_summary,
         "sensors": sensor_summaries,
         "who_eu_limits": AQ_LIMITS_UG_M3,
@@ -364,6 +382,7 @@ def get_traffic(
         "total_records_in_connector": payload["total"],
         "records_analyzed": len(items),
         "time_range": {"from": times[0], "to": times[-1]},
+        "data_age": _data_age(times[-1]),
         "counters": counters,
         "hourly_average_counts": hourly_avg,
         "busiest_hour": busiest_hour,
@@ -432,6 +451,9 @@ def find_bike_stations(city: str = "murska sobota", query: str = "") -> dict[str
     return {
         "query": query or None,
         "total_matching_stations": len(stations),
+        # Totals cover every station; the list below is cut to 25 to keep Gemini's input small.
+        "total_slots_all_stations": sum(s["total_slots"] for s in stations),
+        "total_free_bikes_all_stations": sum(s["free_bikes"] or 0 for s in stations),
         "stations": stations[:25],
         "note": (
             "Murska Sobota provides station locations and total dock capacity; "
@@ -652,10 +674,9 @@ def compare_pilots() -> dict[str, Any]:
     si_bikes = find_bike_stations("murska sobota")
     ro_bikes = find_bike_stations("cluj")
 
-    ro_stations = ro_bikes.get("stations", [])
-    ro_total_free_bikes = sum(s.get("free_bikes") or 0 for s in ro_stations)
-    ro_total_slots = sum(s.get("total_slots") or 0 for s in ro_stations)
-    si_total_slots = sum(s.get("total_slots") or 0 for s in si_bikes.get("stations", []))
+    ro_total_free_bikes = ro_bikes["total_free_bikes_all_stations"]
+    ro_total_slots = ro_bikes["total_slots_all_stations"]
+    si_total_slots = si_bikes["total_slots_all_stations"]
 
     return {
         "comparison": "Slovenia (Murska Sobota) vs Romania (Cluj-Napoca)",
@@ -666,6 +687,7 @@ def compare_pilots() -> dict[str, Any]:
         "slovenia_murska_sobota": {
             "pm10": si_aq.get("pollutants", {}).get("pm10"),
             "air_time_range": si_aq.get("time_range"),
+            "air_data_age": si_aq.get("data_age"),
             "bike_stations": si_bikes.get("total_matching_stations"),
             "total_bike_slots": si_total_slots,
             "live_bike_availability": False,
@@ -673,9 +695,10 @@ def compare_pilots() -> dict[str, Any]:
         "romania_cluj_napoca": {
             "pm10": ro_aq.get("pollutants", {}).get("pm10"),
             "air_time_range": ro_aq.get("time_range"),
+            "air_data_age": ro_aq.get("data_age"),
             "bike_stations": ro_bikes.get("total_matching_stations"),
             "total_bike_slots": ro_total_slots,
-            "live_free_bikes_sample": ro_total_free_bikes,
+            "live_free_bikes_now": ro_total_free_bikes,
             "live_bike_availability": True,
         },
         "who_eu_pm10_limits": AQ_LIMITS_UG_M3["pm10"],
