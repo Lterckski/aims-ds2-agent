@@ -135,6 +135,36 @@ st.markdown(
         0%, 100% { opacity: 1; }
         50% { opacity: 0.45; }
     }
+    @keyframes aimsSlideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(28px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    @keyframes aimsPopIn {
+        from {
+            opacity: 0;
+            transform: scale(0.96) translateY(4px);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+    @keyframes aimsTabSwap {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 
     /* Tab content & sticky ancestors: keep overflow visible so sticky bottom input works cleanly */
     [data-testid="stMainBlockContainer"],
@@ -145,7 +175,7 @@ st.markdown(
     }
     [data-baseweb="tab-panel"],
     [role="tabpanel"] {
-        animation: aimsFadeIn 220ms var(--aims-ease) both;
+        animation: aimsTabSwap 260ms var(--aims-ease) both;
     }
 
     [data-testid="stChatMessage"] {
@@ -248,7 +278,7 @@ st.markdown(
         border-radius: 0 !important;
         padding: 3.4rem 1.15rem 8.5rem 1.15rem !important;
         box-shadow: -18px 0 48px rgba(0, 0, 0, 0.72) !important;
-        animation: aimsFadeIn 180ms var(--aims-ease) both;
+        animation: aimsSlideInRight 260ms var(--aims-ease) both;
         overflow: hidden !important;
     }
     [class*="st-key-map_sidebar_messages"] {
@@ -268,6 +298,7 @@ st.markdown(
         border-left: 1px solid rgba(255, 255, 255, 0.11) !important;
         border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
         padding: 0.75rem 1.15rem 0.75rem 1.15rem !important;
+        animation: aimsSlideInRight 260ms var(--aims-ease) both;
     }
     [class*="st-key-map_sidebar_close_drawer"],
     [class*="st-key-map_sidebar_close_drawer"] button {
@@ -903,6 +934,155 @@ st.markdown(
         text-align: center;
         padding: 1.4rem 0.75rem 1rem 0.75rem;
         animation: aimsFadeUp 280ms var(--aims-ease) both;
+    }
+
+    /* Tactile hover, click, stagger, and surface micro-interactions */
+    [class*="st-key-starter_card_"] button {
+        animation: aimsPopIn 300ms var(--aims-ease) both;
+        transition: transform 200ms var(--aims-ease),
+                    border-color 200ms var(--aims-ease),
+                    background-color 200ms var(--aims-ease),
+                    box-shadow 200ms var(--aims-ease) !important;
+    }
+    [class*="st-key-starter_card_0"] button { animation-delay: 0ms; }
+    [class*="st-key-starter_card_1"] button { animation-delay: 45ms; }
+    [class*="st-key-starter_card_2"] button { animation-delay: 90ms; }
+    [class*="st-key-starter_card_3"] button { animation-delay: 135ms; }
+    [class*="st-key-starter_card_"] button:hover {
+        transform: translateY(-3px) !important;
+        border-color: rgba(20, 184, 166, 0.55) !important;
+        box-shadow:
+            inset 0 1px 0 rgba(20, 184, 166, 0.25),
+            0 12px 28px rgba(0, 0, 0, 0.36),
+            0 0 18px rgba(20, 184, 166, 0.14) !important;
+    }
+    [class*="st-key-starter_card_"] button:active {
+        transform: translateY(-1px) scale(0.978) !important;
+    }
+    [class*="st-key-starter_card_"] button p:first-child [data-testid="stIconMaterial"] {
+        display: inline-block;
+        transition: transform 200ms var(--aims-ease) !important;
+    }
+    [class*="st-key-starter_card_"] button:hover p:first-child [data-testid="stIconMaterial"] {
+        transform: scale(1.16) rotate(-4deg);
+    }
+
+    /* Sidebar quick prompts: crisp horizontal slide nudge on hover + press */
+    [class*="st-key-sample_"] button {
+        border-left: 2px solid transparent !important;
+        transition: transform 180ms var(--aims-ease),
+                    border-color 180ms var(--aims-ease),
+                    background-color 180ms var(--aims-ease),
+                    box-shadow 180ms var(--aims-ease) !important;
+    }
+    [class*="st-key-sample_"] button:hover {
+        transform: translateX(4px) !important;
+        border-left-color: var(--aims-accent) !important;
+        background: rgba(20, 184, 166, 0.08) !important;
+    }
+    [class*="st-key-sample_"] button:active {
+        transform: translateX(2px) scale(0.985) !important;
+    }
+
+    /* Segmented tabs: lift on hover, tactile press on click */
+    [data-testid="stTab"],
+    [data-baseweb="tab"] {
+        transition: background-color 180ms var(--aims-ease),
+                    color 180ms var(--aims-ease),
+                    transform 160ms var(--aims-ease),
+                    box-shadow 180ms var(--aims-ease) !important;
+    }
+    [data-testid="stTab"]:hover,
+    [data-baseweb="tab"]:hover {
+        transform: translateY(-1px);
+    }
+    [data-testid="stTab"]:active,
+    [data-baseweb="tab"]:active {
+        transform: scale(0.965);
+    }
+
+    /* Radio pills: springy hover lift & click press */
+    [data-testid="stRadio"] label[data-baseweb="radio"] {
+        cursor: pointer;
+        transition: border-color 170ms var(--aims-ease),
+                    background-color 170ms var(--aims-ease),
+                    transform 160ms var(--aims-ease),
+                    box-shadow 170ms var(--aims-ease) !important;
+    }
+    [data-testid="stRadio"] label[data-baseweb="radio"]:hover {
+        transform: translateY(-1.5px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+    }
+    [data-testid="stRadio"] label[data-baseweb="radio"]:active {
+        transform: scale(0.96);
+    }
+
+    /* KPI metric cards, map canvas, advisory cards, and pills */
+    [data-testid="stMetric"] {
+        transition: transform 200ms var(--aims-ease),
+                    border-color 200ms var(--aims-ease),
+                    box-shadow 200ms var(--aims-ease) !important;
+    }
+    [data-testid="stMetric"]:hover {
+        transform: translateY(-2.5px);
+        box-shadow: var(--aims-glass-highlight), 0 10px 24px rgba(0, 0, 0, 0.32), 0 0 14px rgba(20, 184, 166, 0.10);
+    }
+    [data-testid="stDeckGlJsonChart"] {
+        animation: aimsFadeUp 320ms var(--aims-ease) both;
+        transition: border-color 220ms var(--aims-ease), box-shadow 220ms var(--aims-ease);
+    }
+    [data-testid="stDeckGlJsonChart"]:hover {
+        border-color: rgba(20, 184, 166, 0.35);
+    }
+    .advisory-card {
+        animation: aimsPopIn 280ms var(--aims-ease) both;
+        transition: transform 200ms var(--aims-ease), box-shadow 200ms var(--aims-ease);
+    }
+    .advisory-card:hover {
+        transform: translateY(-2px);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 14px 32px rgba(0, 0, 0, 0.38);
+    }
+    .legend-pill {
+        transition: transform 160ms var(--aims-ease), box-shadow 160ms var(--aims-ease);
+    }
+    .legend-pill:hover {
+        transform: translateY(-1.5px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+    }
+    .tool-badge {
+        animation: aimsPopIn 240ms var(--aims-ease) both;
+        transition: transform 150ms var(--aims-ease), background-color 150ms var(--aims-ease);
+    }
+    .tool-badge:hover {
+        transform: translateY(-1px);
+        background: rgba(20, 184, 166, 0.22);
+    }
+    .logo-badge {
+        transition: transform 220ms var(--aims-ease), border-color 220ms var(--aims-ease);
+    }
+    .logo-badge:hover {
+        transform: scale(1.06);
+        border-color: var(--aims-border-hover);
+    }
+
+    /* Chat submit button & dropdown pop animation */
+    [data-testid="stChatInputSubmitButton"]:active {
+        transform: scale(0.93) !important;
+    }
+    [data-baseweb="popover"] {
+        animation: aimsPopIn 160ms var(--aims-ease) both;
+    }
+    ul[role="listbox"] li[role="option"] {
+        transition: background-color 140ms var(--aims-ease), transform 140ms var(--aims-ease), color 140ms var(--aims-ease);
+    }
+    ul[role="listbox"] li[role="option"]:hover {
+        transform: translateX(2px);
+    }
+    [data-testid="stExpander"] {
+        transition: border-color 180ms var(--aims-ease), background-color 180ms var(--aims-ease);
+    }
+    [data-testid="stExpander"]:hover {
+        border-color: rgba(255, 255, 255, 0.16) !important;
     }
 
     /* Keep the page fully visible while an answer is being fetched (no "reload" fade) */
