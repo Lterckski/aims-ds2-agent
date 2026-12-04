@@ -176,6 +176,7 @@ class AIMSAgent:
                         config=types.GenerateContentConfig(
                             temperature=0.1,
                             response_mime_type="application/json",
+                            thinking_config=types.ThinkingConfig(thinking_level="minimal"),
                         ),
                     )
                     parsed = json.loads(resp.text or "[]")
