@@ -72,6 +72,18 @@ ask a teammate. Do not delete someone else's work to make the conflict go away.
   - **12:00 AM — Target submit** (video link + email `edakos@atc.gr` + Marketplace upload + GitHub issue)
   - **12:30 AM — Hard deadline** & Teams survey
 - **Roles:** P1 = Data & Connector (`connector.py`), P2 = Agent & Gemini (`agent.py`, `app.py`), P3 = Packaging, testing & video (`docker/`, `helm/aims/`, `README.md`).
+- **Judging rubric:** Usefulness **40%** + Demo video (≤ 4 min) **40%** + Technical quality (3+ questions) **20%** + **+15 bonus** (+5 Marketplace chart upload, +10 works when deployed after the event — one shot, no second upload). **Cross-pilot bonus:** compare Slovenia (Murska Sobota) + Romania (Cluj-Napoca) side-by-side **or** answer the same question in **Greek, Slovenian, and Romanian**. DARC is optional & unscored.
+- **Official DS2 Docs:** https://ds2-eu.github.io/documentation (IDT Architecture, Connector Guide, CONT).
+
+### Exact dataset IDs in GCAT (already acquired in consumer Connector)
+
+- **Slovenia (Green Deal — Murska Sobota):**
+  - Geo: `moms-settlements`, `moms-city-districts`, `moms-streets`
+  - Air quality: `moms-air-quality-sensors`, **`moms-air-qualkity-measurements`** *(note the `k` typo in GCAT!)*
+  - Traffic: `moms-traffic-counters`, `moms-traffic-count` *(singular)*
+  - Bikes: `bike-hire-docking-stations`
+- **Romania (City Scape — Cluj-Napoca, cross-pilot bonus):**
+  - `clujbike-stations` (live), `cluj-airquality-history` (PM10 history) *(also available: `ctp-cluj-live-vehicle-positions`, `cluj-parking`)*
 
 ### Stack
 
@@ -191,6 +203,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 5:16 PM | Antigravity | Added official DS2 dataset IDs (incl. `moms-air-qualkity-measurements` typo), judging rubric, Eclipse EDC per-dataset token note, and cross-pilot bonus (Greek/Slovenian/Romanian) to `HANDOFF.md` |
 | 4 Dec, 4:58 PM | Antigravity | Added first-time teammate setup instructions to `HANDOFF.md` and noted Docker Hub sign-in |
 | 4 Dec, 4:54 PM | Antigravity | Installed Helm v4.3.2, verified Docker 29.10.1 + Python 3.12 `.venv` + `GEMINI_API_KEY` (`gemini-3.5-flash` AFC smoke test), synced timetable & readiness notes into `HANDOFF.md` |
 | 4 Dec, before kick-off | Claude | Added HANDOFF.md, AGENTS.md and CLAUDE.md (docs only, no agent logic) |
@@ -203,6 +216,8 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
 
+- **Eclipse EDC & per-dataset tokens:** All contracts/negotiations are pre-completed in the sandbox; our agent starts at Step 7 (HTTP pull via Connector APIs). **Every dataset has its own endpoint and access token**, so `connector.py` must support per-dataset tokens rather than a single global key.
+- **Free-tier LLM token budget:** Always filter, aggregate, and slice Connector responses in Python inside `tools.py` before returning them to Gemini — never dump raw JSON arrays into the LLM context.
 - **`google-genai 3.7.0` tool calling:** Use `client.chats.create(model="gemini-3.5-flash", config=...)` + `chat.send_message(...)` for automatic function calling (AFC). Direct AFC on `models.generate_content` emits a deprecation/recommendation warning.
 - **Apple Silicon Docker builds:** Build the container image for `--platform linux/amd64` (e.g. `docker buildx build --platform linux/amd64 ...`) so it runs in the DS2 CONT cluster.
 - **Container registry (`ghcr.io`):** `gh` is logged in as `Lterckski` but lacks the `write:packages` scope. Before pushing to `ghcr.io`, run `gh auth refresh -s write:packages` and `gh auth token | docker login ghcr.io -u Lterckski --password-stdin` (or log in to Docker Hub).
