@@ -20,9 +20,9 @@ Team **2 + 1** · DS2 Hackathon · 4 Dec 2026
 
 **Screen:** the app home page, title "🌍 A.I.M.S · Air In My Street".
 
-> Hallo, Geiá sou, Pozdravljeni! Hi, we're team 2 + 1, and this is A.I.M.S: Air In My Street.
+> Buna ziua, Geiá sou, Pozdravljeni! Hi, we're team 2 + 1, and this is A.I.M.S: Air In My Street.
 
-*Say it: Hallo = HAH-loh (German), Geiá sou = YAH-soo (Greek), Pozdravljeni = poz-drahv-LYEH-nee (Slovenian).*
+*Say it: Buna ziua = BOO-nuh ZEE-wah (Romanian), Geiá sou = YAH-soo (Greek), Pozdravljeni = poz-drahv-LYEH-nee (Slovenian).*
 > Cities like Murska Sobota publish great open data: air quality sensors, traffic counters, bike-hire stations. But to use it, a citizen would have to read raw JSON from nine different APIs.
 > A.I.M.S lets anyone ask a plain question and get a plain answer, with every number coming live from the DS2 Connector.
 
