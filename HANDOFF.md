@@ -217,8 +217,8 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 
 | # | Task | Where | Who | By | Status |
 | --- | --- | --- | --- | --- | --- |
-| 13 | Write 10 real test questions (air, traffic, bikes, data quality, commute, Cluj compare, one in Slovenian/Romanian/Greek) with what a good answer looks like | Google Sheet or team chat | Precious | 6:45 PM | todo |
-| 14 | Run the 10 questions on Luther's app, log pass/fail + screenshot per question, send failures to Luther | Google Sheet | Precious | 9:00 PM | todo |
+| 13 | Write 10 real test questions (air, traffic, bikes, data quality, commute, Cluj compare, one in Slovenian/Romanian/Greek) with what a good answer looks like | Google Sheet or team chat | Precious | 6:45 PM | done |
+| 14 | Run the 10 questions on Luther's app, log pass/fail + screenshot per question, send failures to Luther | Google Sheet | Precious | 9:00 PM | done |
 | 15 | Attend the 9:00 PM clinic with written questions (Helm env vars, how tokens are passed at deploy, zip format, Marketplace upload); share answers in team chat | Teams | Precious | 9:20 PM | todo |
 | 16 | Re-run all 10 questions after Checkpoint 3; pick the final 3–5 video questions with Luther | Google Sheet | Precious | 10:45 PM | todo |
 | 17 | Fill in the Teams survey | Teams | Precious (everyone) | 12:30 AM | todo |
@@ -254,6 +254,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 7:53 PM | Precious | Tasks #13 & #14 done: wrote 10 QA test questions and ran all 10 on the live app with screenshots (10/10 passed — all 7 DS2 tools, cross-pilot Cluj compare, Slovenian answer, and Ljubljana out-of-scope refusal verified) |
 | 4 Dec, 6:36 PM | Antigravity (for Luther) | Added interactive 3D City Map (`pydeck`, Murska Sobota districts + air/traffic 3D columns, Cluj Napoca live ClujBike 3D columns), upgraded UI branding to A.I.M.S (Air In My Street), and simplified `agent.py` to warm plain language without raw coordinates or hyphens |
 | 4 Dec, 6:31 PM | Claude (for Kyle) | Task #18: `DEMO_SCRIPT.md`, a timed 3:50 narration script (problem, 9 Connector datasets, pre-event disclosure, 4 sidebar questions, Slovenia vs Cluj compare, Slovenian answer, backup plan, rubric checklist) |
 | 4 Dec, 6:19 PM | Antigravity (for Luther) | Tasks #2–#11: built `connector.py`, `tools.py` (all 6 tools + `compare_pilots` + parallel GeoJSON district mapping + WHO/EU limits), `agent.py` (`gemini-3.5-flash` chat AFC + multilingual), and `app.py` (Streamlit UI). Verified live against all 9 DS2 datasets + Gemini |
