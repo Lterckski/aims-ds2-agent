@@ -174,16 +174,16 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 
 _Update this block whenever something important changes._
 
-- **Last updated:** 4 Dec 2026, 6:19 PM PHT (full working MVP + Docker/Helm ready!)
-- **Branch / commit:** `main`
-- **Works now:** Full working MVP end-to-end!
-  - `connector.py`: all 9 DS2 datasets verified live (`HTTP 200`), TTL caching, smart latest-page pagination (`moms_aq` live up to 4 Dec 2026; `moms_traffic` up to 2 Nov 2026), and `?id=` GeoJSON lookup (`moms_geo`).
-  - `tools.py`: all 7 tools (`list_places`, `get_air_quality`, `get_traffic`, `find_bike_stations`, `check_data_quality`, `plan_clean_commute`, `compare_pilots`) with EU/WHO limits, parallel GeoJSON point-in-polygon district matching, and Slovenian/Romanian schema normalization.
-  - `agent.py`: Gemini `gemini-3.5-flash` (with `gemini-3.1-flash-lite` fallback) via `client.chats.create`, reliable tool-call tracking, and English/Slovenian/Romanian/Greek support.
-  - `app.py`: Streamlit chat UI (`streamlit run app.py`) with language selector, quick demo questions, live Connector dataset status, and per-turn DS2 tool badges.
-  - `docker/Dockerfile` + `helm/aims/` ready (built by Claude in `b54d816`).
-- **Waiting on:** Precious to test the 10 questions on Luther's running app (Task #14) and Kyle to draft the demo script (Task #18).
-- **Next step:** Run `streamlit run app.py` for live QA with Precious & Kyle, polish any edge cases from testing, then rebuild the `linux/amd64` Docker image with the final code before 11:15 PM code freeze.
+- **Last updated:** 4 Dec 2026, 7:28 PM PHT (feature-complete, UI/map/speed polished, docs synced)
+- **Branch / commit:** `docs/final-readme-and-demo-sync` (PR into `main`)
+- **Works now:** Complete working app + Docker/Helm packaging + synced demo script & README!
+  - `connector.py`: all 9 DS2 datasets verified live (`HTTP 200`), persistent `requests.Session` connection pooling, 5-minute TTL cache, smart latest-page pagination, and `?id=` GeoJSON lookup.
+  - `tools.py`: all 7 tools (`list_places`, `get_air_quality`, `get_traffic`, `find_bike_stations`, `check_data_quality`, `plan_clean_commute`, `compare_pilots`) + `get_map_data()` for district choropleths, PM10 heatmap weights, 12 real `MOMS_STREETS` traffic road segments, and 40 live ClujBike stations.
+  - `agent.py`: resilient multi-model fallback chain (`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.5-flash`) with `503` quick retry, `thinking_budget=0` (~5s answers), warm plain-language Air In My Street persona, and `translate_texts()` for instant live chat translation.
+  - `app.py`: polished Streamlit UI (`Plus Jakarta Sans` + `Inter`, rounded pill controls, smooth hover/press/entrance animations, hidden Deploy button), **Live Air Hazard Map** (angled OpenFreeMap Liberty textures, Project NOAH hazard shading, Google Maps style traffic roads, clickable ClujBike details, Know Your Air panel, and side-by-side **Chat** tab), plus instant chat translation across English / Slovenian / Romanian / Greek.
+  - `docker/Dockerfile` + `helm/aims/` ready; `README.md` and `DEMO_SCRIPT.md` updated.
+- **Waiting on:** Precious's 10-question QA pass (Task #14), 9:00 PM clinic (Task #15), final `linux/amd64` Docker image build + Marketplace upload (Task #12a), and Kyle's demo recording & submission (Tasks #19–#23).
+- **Next step:** Merge PR, run Precious's QA pass, rebuild & test `aims:0.1.0` Docker image, export `aims.tar` + `aims-chart.zip` before 11:15 PM code freeze.
 
 ---
 
@@ -211,7 +211,7 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther (Claude) | 11:15 PM | done |
 | 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
 | 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
-| 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther | 11:15 PM | todo |
+| 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther (Antigravity) | 11:15 PM | done |
 
 ### Precious: QA + clinic (no code)
 
@@ -254,6 +254,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 7:28 PM | Antigravity (for Luther) | Task #12c + polish: Project NOAH style Live Air Hazard Map (OpenFreeMap Liberty angled textures + PM10 heatmap + district shading), Google Maps style colored traffic roads from `MOMS_STREETS`, clickable ClujBike panel, side-by-side map Chat tab, resilient `gemini-3.5-flash-lite`/`3.1-flash-lite` fallback + 503 retry, instant live chat translation, rounded pill UI polish, updated `README.md`, `DEMO_SCRIPT.md`, and `HANDOFF.md` |
 | 4 Dec, 6:36 PM | Antigravity (for Luther) | Added interactive 3D City Map (`pydeck`, Murska Sobota districts + air/traffic 3D columns, Cluj Napoca live ClujBike 3D columns), upgraded UI branding to A.I.M.S (Air In My Street), and simplified `agent.py` to warm plain language without raw coordinates or hyphens |
 | 4 Dec, 6:31 PM | Claude (for Kyle) | Task #18: `DEMO_SCRIPT.md`, a timed 3:50 narration script (problem, 9 Connector datasets, pre-event disclosure, 4 sidebar questions, Slovenia vs Cluj compare, Slovenian answer, backup plan, rubric checklist) |
 | 4 Dec, 6:19 PM | Antigravity (for Luther) | Tasks #2–#11: built `connector.py`, `tools.py` (all 6 tools + `compare_pilots` + parallel GeoJSON district mapping + WHO/EU limits), `agent.py` (`gemini-3.5-flash` chat AFC + multilingual), and `app.py` (Streamlit UI). Verified live against all 9 DS2 datasets + Gemini |
