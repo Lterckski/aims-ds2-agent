@@ -227,7 +227,7 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 
 | # | Task | Where | Who | By | Status |
 | --- | --- | --- | --- | --- | --- |
-| 18 | Write the ≤ 4 min demo script: problem, Connector APIs shown, ≥ 3 questions, cross-pilot bonus, disclosure that the skeleton/docs were made before kick-off | Google Doc | Kyle (Claude) | 9:30 PM | in progress |
+| 18 | Write the ≤ 4 min demo script: problem, Connector APIs shown, ≥ 3 questions, cross-pilot bonus, disclosure that the skeleton/docs were made before kick-off | `DEMO_SCRIPT.md` (paste into Google Doc if wanted) | Kyle (Claude) | 9:30 PM | done |
 | 19 | Rehearse recording once with Luther sharing screen | Teams | Kyle | 10:45 PM | todo |
 | 20 | Record and narrate the video (Luther drives the app on screen) | Screen recorder | Kyle | 11:40 PM | todo |
 | 21 | Upload the video to Google Drive, set "Anyone with the link", test in a private window | Google Drive | Kyle | 11:50 PM | todo |
@@ -254,6 +254,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 6:31 PM | Claude (for Kyle) | Task #18: `DEMO_SCRIPT.md`, a timed 3:50 narration script (problem, 9 Connector datasets, pre-event disclosure, 4 sidebar questions, Slovenia vs Cluj compare, Slovenian answer, backup plan, rubric checklist) |
 | 4 Dec, 6:19 PM | Antigravity (for Luther) | Tasks #2–#11: built `connector.py`, `tools.py` (all 6 tools + `compare_pilots` + parallel GeoJSON district mapping + WHO/EU limits), `agent.py` (`gemini-3.5-flash` chat AFC + multilingual), and `app.py` (Streamlit UI). Verified live against all 9 DS2 datasets + Gemini |
 | 4 Dec, 6:30 PM | Claude (for Luther) | Task #12: `docker/Dockerfile` (Python 3.12, port 8501, non-root, healthcheck) and `helm/aims/` chart from DS2 `hackathonmodule` template (port 8501, image `aims:0.1.0`, 12 env var names). Image built and health-checked, chart passes `helm lint`/`helm template`. Added `*.tar`, `*.zip` to `.gitignore` |
 | 4 Dec, 6:00 PM | Claude (for Luther) | Planning only: split tasks across Luther (core build), Precious (QA + clinic), Kyle (video + submission); task board, file owners, 9-dataset `.env` names; `.env.example` placeholders for the 9 tokens |
@@ -270,6 +271,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
 
+- **Demo script (Task #18):** `DEMO_SCRIPT.md` clicks the app's sidebar **Quick Demo Questions** buttons by their exact text. **If anyone edits `SAMPLE_QUESTIONS` in `app.py`, update `DEMO_SCRIPT.md` too.** Traffic data stops at 2 Nov 2026, so the script never says traffic is "live".
 - **Live DS2 dataset facts (verified 4 Dec, 6:10 PM):**
   - `moms_geo` takes `?id=<entity_id>` and returns GeoJSON (`Point` for sensors/counters, `MultiPolygon` for districts `5410`–`5414`). `tools.py` prefetches them in parallel (`ThreadPoolExecutor`) and maps sensors to districts via ray-casting.
   - `moms_aq` has 246,322 rows (`2019-01-01` .. `2026-12-04T10:00:23Z`, live today); `pm1`/`pm25` have high null rates while `pm10`/`no2`/`o3` are populated.
