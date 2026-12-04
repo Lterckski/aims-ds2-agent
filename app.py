@@ -195,7 +195,7 @@ with tab_chat:
 
 # ---------- Tab 2: Interactive 3D Map ----------
 with tab_map:
-    col_pick, col_refresh = st.columns([4, 1])
+    col_pick, col_style, col_refresh = st.columns([3, 2, 1])
     with col_pick:
         map_city = st.radio(
             "Choose pilot city",
@@ -203,10 +203,23 @@ with tab_map:
             horizontal=True,
             label_visibility="collapsed",
         )
+    with col_style:
+        map_theme = st.radio(
+            "Map style",
+            ["Dark 3D", "Light Street Map"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
     with col_refresh:
         if st.button("Refresh live data", use_container_width=True):
             _cached_map_data.clear()
             st.rerun()
+
+    basemap_url = (
+        "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
+        if map_theme == "Light Street Map"
+        else "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+    )
 
     city_key = "cluj" if "Cluj" in map_city else "murska sobota"
     with st.spinner(f"Loading 3D map layers from DS2 Connector for {map_city}..."):
@@ -221,80 +234,130 @@ with tab_map:
 
         st.markdown(
             """
-            <span class="legend-pill" style="background:#10b981;">Green: Air within WHO limit</span>
-            <span class="legend-pill" style="background:#f59e0b;">Amber: Above WHO (45 µg/m³)</span>
-            <span class="legend-pill" style="background:#ef4444;">Red: Above EU limit (50 µg/m³)</span>
-            <span class="legend-pill" style="background:#3b82f6;">Blue: Traffic counter volume</span>
+            <span class="legend-pill" style="background:#ef4444;">Red zone: High PM10 (above EU limit 50 µg/m³)</span>
+            <span class="legend-pill" style="background:#f59e0b;">Amber zone: Medium PM10 (above WHO 45 µg/m³)</span>
+            <span class="legend-pill" style="background:#10b981;">Green zone: Low PM10 (within WHO limit)</span>
+            <span class="legend-pill" style="background:#3b82f6;">Blue column: Traffic counter volume</span>
             """,
             unsafe_allow_html=True,
         )
 
-        layers = []
-        if mdata.get("polygons"):
-            poly_df = pd.DataFrame(mdata["polygons"])
-            layers.append(
-                pdk.Layer(
-                    "PolygonLayer",
-                    data=poly_df,
-                    get_polygon="polygon",
-                    get_fill_color=[20, 184, 166, 38],
-                    get_line_color=[45, 212, 191, 180],
-                    line_width_min_pixels=2,
-                    pickable=True,
+        col_map, col_guide = st.columns([3.2, 1.3], gap="medium")
+        with col_map:
+            layers = []
+            # 1. District choropleth polygons shaded red / amber / green by live PM10
+            if mdata.get("polygons"):
+                poly_df = pd.DataFrame(mdata["polygons"])
+                layers.append(
+                    pdk.Layer(
+                        "PolygonLayer",
+                        data=poly_df,
+                        get_polygon="polygon",
+                        get_fill_color="fill_color",
+                        get_line_color="line_color",
+                        line_width_min_pixels=2,
+                        pickable=True,
+                    )
                 )
+            # 2. Soft area coverage zones around every sensor (Project NOAH hazard overlay feel)
+            if mdata.get("points"):
+                aq_df = pd.DataFrame(mdata["points"])
+                layers.append(
+                    pdk.Layer(
+                        "ScatterplotLayer",
+                        data=aq_df,
+                        get_position="[lon, lat]",
+                        get_radius="zone_radius",
+                        get_fill_color="zone_color",
+                        get_line_color="color",
+                        stroked=True,
+                        line_width_min_pixels=1,
+                        pickable=True,
+                    )
+                )
+                # 3. 3D sensor columns rising above each zone
+                layers.append(
+                    pdk.Layer(
+                        "ColumnLayer",
+                        data=aq_df,
+                        get_position="[lon, lat]",
+                        get_elevation="elevation",
+                        elevation_scale=1,
+                        radius=90,
+                        get_fill_color="color",
+                        pickable=True,
+                        auto_highlight=True,
+                    )
+                )
+            if mdata.get("traffic_points"):
+                tr_df = pd.DataFrame(mdata["traffic_points"])
+                layers.append(
+                    pdk.Layer(
+                        "ColumnLayer",
+                        data=tr_df,
+                        get_position="[lon, lat]",
+                        get_elevation="elevation",
+                        elevation_scale=1,
+                        radius=85,
+                        get_fill_color="color",
+                        pickable=True,
+                        auto_highlight=True,
+                    )
+                )
+
+            view = pdk.ViewState(
+                latitude=mdata["center"]["lat"],
+                longitude=mdata["center"]["lon"],
+                zoom=mdata["center"]["zoom"],
+                pitch=45,
+                bearing=-12,
             )
-        if mdata.get("points"):
-            aq_df = pd.DataFrame(mdata["points"])
-            layers.append(
-                pdk.Layer(
-                    "ColumnLayer",
-                    data=aq_df,
-                    get_position="[lon, lat]",
-                    get_elevation="elevation",
-                    elevation_scale=1,
-                    radius=110,
-                    get_fill_color="color",
-                    pickable=True,
-                    auto_highlight=True,
-                )
+            st.pydeck_chart(
+                pdk.Deck(
+                    map_style=basemap_url,
+                    initial_view_state=view,
+                    layers=layers,
+                    tooltip={"text": "{label}"},
+                ),
+                use_container_width=True,
             )
-        if mdata.get("traffic_points"):
-            tr_df = pd.DataFrame(mdata["traffic_points"])
-            layers.append(
-                pdk.Layer(
-                    "ColumnLayer",
-                    data=tr_df,
-                    get_position="[lon, lat]",
-                    get_elevation="elevation",
-                    elevation_scale=1,
-                    radius=95,
-                    get_fill_color="color",
-                    pickable=True,
-                    auto_highlight=True,
-                )
+            st.caption(
+                "Hover over any shaded district, coverage circle, or 3D column for live readings. "
+                "Data source: DS2 Connector (MOMS Air quality measurements v2, MOMS Traffic count v2, MOMS Get Geo, MOMS City Districts)."
             )
 
-        view = pdk.ViewState(
-            latitude=mdata["center"]["lat"],
-            longitude=mdata["center"]["lon"],
-            zoom=mdata["center"]["zoom"],
-            pitch=50,
-            bearing=-15,
-        )
-        st.pydeck_chart(
-            pdk.Deck(
-                map_style="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-                initial_view_state=view,
-                layers=layers,
-                tooltip={"text": "{label}"},
-            ),
-            use_container_width=True,
-        )
-        st.caption(
-            "Drag to rotate, scroll to zoom, and hover over any 3D column for live readings. "
-            "All coordinates and values come directly from DS2 Connector datasets "
-            "(MOMS Air quality measurements v2, MOMS Traffic count v2, MOMS Get Geo, MOMS City Districts)."
-        )
+        with col_guide:
+            st.markdown("#### Know Your Air")
+            if pm10_val is not None and pm10_val > 50:
+                st.error(f"**High Air Pollution ({pm10_val} µg/m³)**\n\nAbove the EU daily limit of 50 µg/m³.")
+                st.markdown(
+                    """
+                    **What To Do Right Now**
+                    * Limit heavy outdoor exercise inside red shaded districts.
+                    * Sensitive groups (children, older adults, asthma) should stay indoors or wear a mask outside.
+                    * Keep windows closed during busy traffic hours.
+                    * Choose greener areas or quieter hours for cycling.
+                    """
+                )
+            elif pm10_val is not None and pm10_val > 45:
+                st.warning(f"**Moderate Air Quality ({pm10_val} µg/m³)**\n\nAbove the WHO guideline of 45 µg/m³.")
+                st.markdown(
+                    """
+                    **What To Do Right Now**
+                    * Light walking and commuting are fine for most people.
+                    * Sensitive groups should avoid long stays in amber or red zones.
+                    * Plan cycling during quieter traffic hours.
+                    """
+                )
+            else:
+                st.success(f"**Good Air Quality ({pm10_val} µg/m³)**\n\nWithin the safe WHO guideline of 45 µg/m³.")
+                st.markdown(
+                    """
+                    **What To Do Right Now**
+                    * Great conditions for walking, cycling, and outdoor activities.
+                    * Enjoy Murska Sobota bike sharing stations across green zones.
+                    """
+                )
     else:
         c1, c2, c3 = st.columns(3)
         pm10_val = mdata.get("pm10_latest")
@@ -332,12 +395,12 @@ with tab_map:
             latitude=mdata["center"]["lat"],
             longitude=mdata["center"]["lon"],
             zoom=mdata["center"]["zoom"],
-            pitch=50,
+            pitch=45,
             bearing=12,
         )
         st.pydeck_chart(
             pdk.Deck(
-                map_style="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+                map_style=basemap_url,
                 initial_view_state=view,
                 layers=layers,
                 tooltip={"text": "{label}"},

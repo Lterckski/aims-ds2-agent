@@ -743,10 +743,78 @@ def get_map_data(city: str = "murska sobota") -> dict[str, Any]:
     aq = get_air_quality("murska sobota", limit=150)
     traffic = get_traffic(limit=150)
 
+    # Group PM10 readings by district so each district polygon is shaded by its live air quality
+    district_pm10: dict[str, list[float]] = defaultdict(list)
+    aq_points: list[dict[str, Any]] = []
+    for s in aq.get("sensors", []):
+        coords = s.get("coordinates")
+        if not coords:
+            continue
+        pm10 = s.get("avg_pm10")
+        val = pm10 if pm10 is not None else 15.0
+        if pm10 is not None and s.get("district"):
+            district_pm10[s["district"]].append(pm10)
+        if pm10 is None:
+            color = [148, 163, 184, 210]
+            zone_color = [148, 163, 184, 55]
+            verdict = "No PM10 reading"
+        elif pm10 > 50:
+            color = [220, 38, 38, 235]     # deep red: above EU limit
+            zone_color = [239, 68, 68, 95] # translucent red area coverage
+            verdict = "High (above EU limit)"
+        elif pm10 > 45:
+            color = [245, 158, 11, 235]    # amber: above WHO guideline
+            zone_color = [245, 158, 11, 85]
+            verdict = "Medium (above WHO guideline)"
+        else:
+            color = [16, 185, 129, 235]    # green: safe
+            zone_color = [16, 185, 129, 65]
+            verdict = "Low (within WHO guideline)"
+        aq_points.append(
+            {
+                "name": f"Air Sensor #{s['entity_id']} ({s['district']})",
+                "lat": coords["lat"],
+                "lon": coords["lon"],
+                "pm10": pm10,
+                "no2": s.get("avg_no2"),
+                "o3": s.get("avg_o3"),
+                "weight": max(val, 5.0),
+                "zone_radius": int(min(max(val * 12, 380), 900)),
+                "zone_color": zone_color,
+                "elevation": max(val * 10, 75),
+                "color": color,
+                "label": (
+                    f"Air Sensor #{s['entity_id']} ({s['district']}) | "
+                    f"PM10: {pm10 if pm10 is not None else 'N/A'} µg/m³ ({verdict})"
+                ),
+            }
+        )
+
+    city_avg_pm10 = aq.get("pollutants", {}).get("pm10", {}).get("avg")
     polygons: list[dict[str, Any]] = []
     try:
         districts = connector.get("moms_districts") or []
         for d in districts:
+            d_name = d.get("naziv", "District")
+            d_vals = district_pm10.get(d_name, [])
+            d_pm10 = round(sum(d_vals) / len(d_vals), 1) if d_vals else city_avg_pm10
+            if d_pm10 is None:
+                fill_color = [148, 163, 184, 55]
+                line_color = [148, 163, 184, 180]
+                d_status = "No sensor reading"
+            elif d_pm10 > 50:
+                fill_color = [239, 68, 68, 105]    # red area shading (NOAH High)
+                line_color = [220, 38, 38, 220]
+                d_status = f"High: {d_pm10} µg/m³ (above EU limit)"
+            elif d_pm10 > 45:
+                fill_color = [245, 158, 11, 95]    # amber area shading (NOAH Medium)
+                line_color = [217, 119, 6, 220]
+                d_status = f"Medium: {d_pm10} µg/m³ (above WHO guideline)"
+            else:
+                fill_color = [16, 185, 129, 75]    # green area shading (NOAH Low)
+                line_color = [5, 150, 105, 200]
+                d_status = f"Low: {d_pm10} µg/m³ (within WHO guideline)"
+
             geom = _safe_geo(int(d["id"]))
             if isinstance(geom, dict) and geom.get("coordinates"):
                 gtype = geom.get("type")
@@ -756,45 +824,17 @@ def get_map_data(city: str = "murska sobota") -> dict[str, Any]:
                     else [poly[0] for poly in geom["coordinates"] if poly]
                 )
                 for ring in rings:
-                    polygons.append({"name": d.get("naziv", "District"), "polygon": ring})
+                    polygons.append(
+                        {
+                            "name": d_name,
+                            "polygon": ring,
+                            "fill_color": fill_color,
+                            "line_color": line_color,
+                            "label": f"District: {d_name} | {d_status}",
+                        }
+                    )
     except connector.ConnectorError:
         pass
-
-    aq_points: list[dict[str, Any]] = []
-    for s in aq.get("sensors", []):
-        coords = s.get("coordinates")
-        if not coords:
-            continue
-        pm10 = s.get("avg_pm10")
-        val = pm10 if pm10 is not None else 15.0
-        if pm10 is None:
-            color = [148, 163, 184, 210]
-            verdict = "No PM10 reading"
-        elif pm10 > 50:
-            color = [239, 68, 68, 230]    # red: above EU limit
-            verdict = "Above EU limit"
-        elif pm10 > 45:
-            color = [245, 158, 11, 230]   # amber: above WHO guideline
-            verdict = "Above WHO guideline"
-        else:
-            color = [16, 185, 129, 230]   # green: good
-            verdict = "Within WHO guideline"
-        aq_points.append(
-            {
-                "name": f"Air Sensor #{s['entity_id']} ({s['district']})",
-                "lat": coords["lat"],
-                "lon": coords["lon"],
-                "pm10": pm10,
-                "no2": s.get("avg_no2"),
-                "o3": s.get("avg_o3"),
-                "elevation": max(val * 12, 80),
-                "color": color,
-                "label": (
-                    f"Air Sensor #{s['entity_id']} ({s['district']}) | "
-                    f"PM10: {pm10 if pm10 is not None else 'N/A'} µg/m³ ({verdict})"
-                ),
-            }
-        )
 
     traffic_points: list[dict[str, Any]] = []
     for c in traffic.get("counters", []):
