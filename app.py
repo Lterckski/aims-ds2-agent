@@ -203,22 +203,46 @@ st.markdown(
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
     }
 
-    /* Refined Tabs */
+    /* Bold segmented pill switcher for the two main views (Chat vs Live Map) */
     [data-baseweb="tab-list"] {
-        gap: 0.5rem;
-        margin-bottom: 0.65rem;
+        display: inline-flex !important;
+        gap: 0.45rem !important;
+        padding: 0.35rem !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+        border: 1px solid var(--aims-border) !important;
+        border-radius: 999px !important;
+        margin-bottom: 0.9rem !important;
+    }
+    [data-baseweb="tab-highlight"] {
+        display: none !important;
+    }
+    [data-baseweb="tab-border"] {
+        display: none !important;
     }
     [data-baseweb="tab"] {
         border-radius: 999px !important;
-        padding: 0.45rem 1.05rem !important;
-        font-weight: 600 !important;
+        padding: 0.55rem 1.3rem !important;
+        font-size: 0.95rem !important;
+        font-weight: 700 !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: #cbd5e1 !important;
         transition: background-color 180ms var(--aims-ease),
                     color 180ms var(--aims-ease),
-                    transform 160ms var(--aims-ease) !important;
+                    border-color 180ms var(--aims-ease),
+                    transform 160ms var(--aims-ease),
+                    box-shadow 180ms var(--aims-ease) !important;
     }
     [data-baseweb="tab"]:hover {
-        background-color: rgba(20, 184, 166, 0.1) !important;
+        background-color: rgba(20, 184, 166, 0.14) !important;
+        color: #ffffff !important;
         transform: translateY(-1px);
+    }
+    [data-baseweb="tab"][aria-selected="true"] {
+        background: linear-gradient(135deg, #0d5c63 0%, #14b8a6 100%) !important;
+        color: #ffffff !important;
+        border-color: rgba(255, 255, 255, 0.22) !important;
+        box-shadow: 0 4px 14px rgba(20, 184, 166, 0.35) !important;
     }
 
     /* Framed KPI metric cards with subtle lift */
