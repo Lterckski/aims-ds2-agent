@@ -49,6 +49,10 @@ st.markdown(
         display: none !important;
     }
 
+    .block-container {
+        padding-top: 2.2rem !important;
+    }
+
     /* Smooth entrance keyframes */
     @keyframes aimsFadeUp {
         from {
@@ -259,6 +263,58 @@ def _render_tool_badges(tools_used: list[str], model_used: str) -> None:
     pills = "".join(f"<span class='tool-badge'>⚡ {t}</span>" for t in tools_used)
     model_pill = f"<span class='tool-badge' style='opacity:0.75;'>{model_used}</span>" if model_used else ""
     st.markdown(f"<div style='margin-top:0.35rem;'>{pills}{model_pill}</div>", unsafe_allow_html=True)
+
+
+def _submit_question(prompt: str, language: str) -> None:
+    """Send a question to A.I.M.S and store both user and assistant messages in shared state."""
+    st.session_state.messages.append({"role": "user", "content": prompt, "original_content": prompt})
+    with st.spinner("Checking live DS2 Connector data..."):
+        try:
+            agent = _get_agent()
+            result = agent.ask(prompt, language=language)
+            answer = result["text"]
+            tools_used = result["tools_used"]
+            model_used = result["model"]
+        except Exception as exc:
+            answer = f"Sorry, I could not reach the data right now: `{exc}`"
+            tools_used = []
+            model_used = ""
+    st.session_state.messages.append(
+        {
+            "role": "assistant",
+            "content": answer,
+            "original_content": answer,
+            "tools_used": tools_used,
+            "model_used": model_used,
+        }
+    )
+
+
+def _render_side_chat(key_prefix: str, language: str) -> None:
+    """Compact scrollable chat panel displayed alongside the Live Air Hazard Map."""
+    chat_box = st.container(height=420, border=True)
+    with chat_box:
+        if not st.session_state.messages:
+            st.caption("Ask anything about the sensors, districts, traffic roads, or bike stations on the map.")
+        for msg in st.session_state.messages:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+                if msg["role"] == "assistant":
+                    _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
+
+    with st.form(f"{key_prefix}_chat_form", clear_on_submit=True):
+        c_in, c_btn = st.columns([4, 1.3], gap="small")
+        with c_in:
+            q = st.text_input(
+                "Ask while viewing map",
+                placeholder="Ask about this map...",
+                label_visibility="collapsed",
+            )
+        with c_btn:
+            sent = st.form_submit_button("Ask", use_container_width=True)
+        if sent and q.strip():
+            _submit_question(q.strip(), language)
+            st.rerun()
 
 
 if "messages" not in st.session_state:
@@ -611,37 +667,40 @@ with tab_map:
             )
 
         with col_guide:
-            st.markdown("#### Know Your Air")
-            if pm10_val is not None and pm10_val > 50:
-                st.error(f"**High Air Pollution ({pm10_val} µg/m³)**\n\nAbove the EU daily limit of 50 µg/m³.")
-                st.markdown(
-                    """
-                    **What To Do Right Now**
-                    * Limit heavy outdoor exercise inside red shaded areas.
-                    * Sensitive groups (children, older adults, asthma) should stay indoors or wear a mask outside.
-                    * Keep windows closed during busy traffic hours.
-                    * Choose greener areas or quieter hours for cycling.
-                    """
-                )
-            elif pm10_val is not None and pm10_val > 45:
-                st.warning(f"**Moderate Air Quality ({pm10_val} µg/m³)**\n\nAbove the WHO guideline of 45 µg/m³.")
-                st.markdown(
-                    """
-                    **What To Do Right Now**
-                    * Light walking and commuting are fine for most people.
-                    * Sensitive groups should avoid long stays in amber or red zones.
-                    * Plan cycling during quieter traffic hours.
-                    """
-                )
-            else:
-                st.success(f"**Good Air Quality ({pm10_val} µg/m³)**\n\nWithin the safe WHO guideline of 45 µg/m³.")
-                st.markdown(
-                    """
-                    **What To Do Right Now**
-                    * Great conditions for walking, cycling, and outdoor activities.
-                    * Enjoy Murska Sobota bike sharing stations across green zones.
-                    """
-                )
+            sub_air, sub_chat = st.tabs(["🛡️ Know Your Air", f"💬 Chat ({len(st.session_state.messages) // 2})"])
+            with sub_air:
+                if pm10_val is not None and pm10_val > 50:
+                    st.error(f"**High Air Pollution ({pm10_val} µg/m³)**\n\nAbove the EU daily limit of 50 µg/m³.")
+                    st.markdown(
+                        """
+                        **What To Do Right Now**
+                        * Limit heavy outdoor exercise inside red shaded areas.
+                        * Sensitive groups (children, older adults, asthma) should stay indoors or wear a mask outside.
+                        * Keep windows closed during busy traffic hours.
+                        * Choose greener areas or quieter hours for cycling.
+                        """
+                    )
+                elif pm10_val is not None and pm10_val > 45:
+                    st.warning(f"**Moderate Air Quality ({pm10_val} µg/m³)**\n\nAbove the WHO guideline of 45 µg/m³.")
+                    st.markdown(
+                        """
+                        **What To Do Right Now**
+                        * Light walking and commuting are fine for most people.
+                        * Sensitive groups should avoid long stays in amber or red zones.
+                        * Plan cycling during quieter traffic hours.
+                        """
+                    )
+                else:
+                    st.success(f"**Good Air Quality ({pm10_val} µg/m³)**\n\nWithin the safe WHO guideline of 45 µg/m³.")
+                    st.markdown(
+                        """
+                        **What To Do Right Now**
+                        * Great conditions for walking, cycling, and outdoor activities.
+                        * Enjoy Murska Sobota bike sharing stations across green zones.
+                        """
+                    )
+            with sub_chat:
+                _render_side_chat("moms_map", language)
     else:
         c1, c2, c3 = st.columns(3)
         pm10_val = mdata.get("pm10_latest")
@@ -733,47 +792,50 @@ with tab_map:
                     break
 
         with col_info:
-            st.markdown("#### Bike Station Details")
-            station_names = [s["name"] for s in stations]
-            default_idx = station_names.index(clicked_name) if clicked_name in station_names else 0
-            selected_name = (
-                st.selectbox(
-                    "Selected station",
-                    station_names,
-                    index=default_idx,
-                    label_visibility="collapsed",
+            sub_bike, sub_chat_ro = st.tabs(["🚲 Station Details", f"💬 Chat ({len(st.session_state.messages) // 2})"])
+            with sub_bike:
+                station_names = [s["name"] for s in stations]
+                default_idx = station_names.index(clicked_name) if clicked_name in station_names else 0
+                selected_name = (
+                    st.selectbox(
+                        "Selected station",
+                        station_names,
+                        index=default_idx,
+                        label_visibility="collapsed",
+                    )
+                    if station_names
+                    else None
                 )
-                if station_names
-                else None
-            )
 
-            sel = next((s for s in stations if s["name"] == selected_name), None)
-            if sel:
-                total = max(sel.get("total_slots", 0), 1)
-                free_b = sel.get("free_bikes", 0)
-                free_d = sel.get("free_docks", 0)
-                serv_d = sel.get("service_docks", 0)
+                sel = next((s for s in stations if s["name"] == selected_name), None)
+                if sel:
+                    total = max(sel.get("total_slots", 0), 1)
+                    free_b = sel.get("free_bikes", 0)
+                    free_d = sel.get("free_docks", 0)
+                    serv_d = sel.get("service_docks", 0)
 
-                if not sel.get("active", True):
-                    st.error(f"**{sel['name']}**\n\nStation currently inactive")
-                elif free_b >= 5:
-                    st.success(f"**{sel['name']}**\n\nPlenty of bikes available ({free_b} ready)")
-                elif free_b >= 1:
-                    st.warning(f"**{sel['name']}**\n\nLow availability ({free_b} left)")
+                    if not sel.get("active", True):
+                        st.error(f"**{sel['name']}**\n\nStation currently inactive")
+                    elif free_b >= 5:
+                        st.success(f"**{sel['name']}**\n\nPlenty of bikes available ({free_b} ready)")
+                    elif free_b >= 1:
+                        st.warning(f"**{sel['name']}**\n\nLow availability ({free_b} left)")
+                    else:
+                        st.error(f"**{sel['name']}**\n\nNo free bikes right now")
+
+                    m1, m2 = st.columns(2)
+                    m1.metric("Free Bikes", free_b)
+                    m2.metric("Free Docks", free_d)
+                    st.progress(min(free_b / total, 1.0), text=f"{free_b} of {total} docks have bikes")
+                    st.markdown(
+                        f"""
+                        * **Station ID:** `{sel.get('id', 'N/A')}`
+                        * **Total Capacity:** {sel.get('total_slots', 0)} docks
+                        * **Out of Service Docks:** {serv_d}
+                        * **Status:** {'Active' if sel.get('active', True) else 'Inactive'}
+                        """
+                    )
                 else:
-                    st.error(f"**{sel['name']}**\n\nNo free bikes right now")
-
-                m1, m2 = st.columns(2)
-                m1.metric("Free Bikes", free_b)
-                m2.metric("Free Docks", free_d)
-                st.progress(min(free_b / total, 1.0), text=f"{free_b} of {total} docks have bikes")
-                st.markdown(
-                    f"""
-                    * **Station ID:** `{sel.get('id', 'N/A')}`
-                    * **Total Capacity:** {sel.get('total_slots', 0)} docks
-                    * **Out of Service Docks:** {serv_d}
-                    * **Status:** {'Active' if sel.get('active', True) else 'Inactive'}
-                    """
-                )
-            else:
-                st.info("Click any station on the map to inspect its live availability.")
+                    st.info("Click any station on the map to inspect its live availability.")
+            with sub_chat_ro:
+                _render_side_chat("cluj_map", language)
