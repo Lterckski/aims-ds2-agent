@@ -1,62 +1,85 @@
-# A.I.M.S
+# A.I.M.S — Air In My Street
 
-AI agent for the DS2 Hackathon that answers questions about air quality, traffic and bike stations in Slovenia, using pilot data from the DS2 Connector.
+**Team 2 + 1** · DS2 Hackathon (4 December 2026)
 
-> **Status:** project skeleton only. This structure (folders, empty stub files, setup steps) was created before the hackathon started. All agent logic is written during the event.
+A.I.M.S (**Air In My Street**) is a conversational AI assistant and interactive air hazard map built on top of the **DS2 Intersector Dataspace Toolkit (IDT)**. It turns raw, multi-schema pilot data from the **DS2 Connector** into plain, everyday answers for residents and city officers across **Murska Sobota (Slovenia)** and **Cluj-Napoca (Romania)**.
 
-## Working with AI helpers
+> **Pre-event disclosure:** Before hackathon kick-off (5:00 PM PHT / 10:00 AM CET), only the project skeleton (README, empty `.py` stubs, Docker/Helm placeholders, and team handoff docs) was created. All application logic, DS2 Connector integration, tools, Gemini agent, interactive maps, UI, and Docker/Helm packaging were built during the hackathon.
 
-Claude and Google Antigravity both work on this repo. Read [HANDOFF.md](HANDOFF.md) before starting a task and update it when you finish. `AGENTS.md` (read by Antigravity) and `CLAUDE.md` (read by Claude) point both AIs to it.
+---
 
-## Stack
+## Features
 
-- Python 3.11 or newer
-- Gemini (Google's AI model) through the `google-genai` library, using a free Google AI Studio API key
-- Streamlit for the web page
-- Docker and Helm for packaging and deployment
-- Editor: Google Antigravity
+- **100% Live DS2 Connector Data (9 Datasets):** Connects exclusively to DS2 Connector Data Plane APIs with per-dataset JWT tokens, persistent HTTP pooling, pagination, and in-memory TTL caching.
+  - **Slovenia (Green Deal — Murska Sobota):** Air quality measurements (`moms-air-qualkity-measurements`), traffic counts (`moms-traffic-count`), bike-hire docking stations (`bike-hire-docking-stations`), GeoJSON coordinates & polygons (`moms-geo`), city districts (`moms-city-districts`), settlements (`moms-settlements`), and streets (`moms-streets`).
+  - **Romania (City Scape — Cluj-Napoca, Cross-Pilot Bonus):** PM10 air quality history (`cluj-airquality-history`) and live ClujBike stations (`clujbike-stations`).
+- **7 Agent Tools (`tools.py`):**
+  - `get_air_quality` — Summarizes pollutant levels (PM10, PM2.5, PM1, NO2, O3) against WHO 2021 and EU legal limits, with automatic point-in-polygon district matching.
+  - `get_traffic` — Summarizes traffic counts, peak/quiet hours, and counter locations.
+  - `find_bike_stations` — Normalizes Slovenian and Romanian bike-sharing schemas into one unified format.
+  - `check_data_quality` — Audits datasets for null fields, stuck sensors, impossible values, and freshness.
+  - `plan_clean_commute` — Combines air quality, traffic patterns, and bike stations to recommend when and how to commute.
+  - `list_places` — Lists districts, settlements, streets, and ClujBike stations.
+  - `compare_pilots` — Normalized side-by-side comparison of Murska Sobota and Cluj-Napoca.
+- **Interactive Live Air Hazard Map (`app.py`):**
+  - **Murska Sobota:** Angled street-level map (`OpenFreeMap Liberty`) with district hazard shading, yellow/orange/red PM10 heatmap, Google Maps style colored traffic roads from `MOMS_STREETS`, a **Know Your Air** citizen advisory panel, and a side-by-side **Chat** tab.
+  - **Cluj-Napoca:** Always-visible ClujBike station labels with live free-bike counts, clickable right-side **Bike Station Details** panel, and side-by-side **Chat** tab.
+- **Multilingual Cross-Pilot Bonus:** Fluent answers in **English, Slovenian (Slovenščina), Romanian (Română), and Greek (Ελληνικά)**, plus one-click live translation of the entire chat history when switching languages.
+- **Resilient Gemini Backend (`agent.py`):** Uses `google-genai` (`client.chats.create` automatic function calling) with automatic `503` retry and multi-model fallback (`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.5-flash`).
 
-## Planned tools
+---
 
-| Tool | What it will do |
-| --- | --- |
-| `get_air_quality` | Air quality readings for a place |
-| `get_traffic` | Traffic counts for a place |
-| `find_bike_stations` | Nearby bike-hire stations and free bikes |
-| `check_data_quality` | Flag missing, old or odd readings |
-| `plan_clean_commute` | Suggest a route or time with cleaner air |
-| `list_places` | List the places the data covers |
+## Project Layout
 
-## Project layout
-
+```text
+connector.py        # DS2 Connector HTTP client (9 datasets, per-dataset tokens, TTL cache)
+tools.py            # 7 agent tools, WHO/EU limits, schema normalization, 3D/hazard map layers
+agent.py            # Gemini agent with automatic function calling, fallback chain & live translation
+app.py              # Streamlit chat UI + interactive Live Air Hazard Map
+docker/Dockerfile   # Linux amd64 container image (Python 3.12, port 8501, non-root, healthcheck)
+helm/aims/          # DS2 CONT Helm chart (FluxCD HelmRelease wrapping ds2modulebase4)
+DEMO_SCRIPT.md      # Timed <= 4-minute narration script for the submission video
+HANDOFF.md          # Shared live coordination file for teammates and AI helpers
 ```
-connector.py   # talks to the DS2 Connector (pilot data)
-tools.py       # the tools the agent can call
-agent.py       # Gemini agent that picks and calls tools
-app.py         # Streamlit chat page
-docker/        # Dockerfile (placeholder)
-helm/aims/     # Helm chart (placeholder)
-```
 
-## Setup
+---
 
-1. Install Python 3.11 or newer.
-2. Clone this repo and open it in your editor.
-3. Create a virtual environment (a private folder for this project's packages):
+## Local Setup
+
+1. **Install Python 3.11+** and clone the repo:
    ```bash
-   python -m venv .venv
-   # macOS / Linux
-   source .venv/bin/activate
-   # Windows
-   .venv\Scripts\activate
+   git clone https://github.com/Lterckski/aims-ds2-agent.git
+   cd aims-ds2-agent
    ```
-4. Install the packages:
+2. **Create a virtual environment and install dependencies:**
    ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate        # Windows: .venv\Scripts\activate
    pip install -r requirements.txt
    ```
-5. Copy `.env.example` to `.env` and fill in your values. Get a free Gemini key at https://aistudio.google.com/apikey.
-   **Never commit `.env`**: it is already listed in `.gitignore`.
-6. Run the app:
+3. **Configure `.env`** (never commit `.env`):
+   ```bash
+   cp .env.example .env             # Windows: copy .env.example .env
+   ```
+   Fill in `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) and the 9 DS2 Connector per-dataset tokens from the DS2 Portal (**Local Catalog → Consumer → My Acquired Assets → Fetch Data**).
+4. **Run the app:**
    ```bash
    streamlit run app.py
    ```
+   Open http://localhost:8501.
+
+---
+
+## Docker & DS2 CONT Packaging (Marketplace Bonus)
+
+```bash
+# 1. Build Linux amd64 image (tagged, never latest)
+docker buildx build --platform linux/amd64 -f docker/Dockerfile -t aims:0.1.0 --load .
+
+# 2. Test locally
+docker run --rm -p 8501:8501 --env-file .env aims:0.1.0
+
+# 3. Export Marketplace upload artifacts (both git-ignored)
+docker save -o aims.tar aims:0.1.0
+cd helm/aims && zip -r ../../aims-chart.zip . && cd ../..
+```
