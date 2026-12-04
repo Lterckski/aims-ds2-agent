@@ -138,11 +138,11 @@ st.markdown(
     @keyframes aimsSlideInRight {
         from {
             opacity: 0;
-            transform: translateX(28px);
+            right: -36px;
         }
         to {
             opacity: 1;
-            transform: translateX(0);
+            right: 0;
         }
     }
     @keyframes aimsPopIn {
@@ -155,16 +155,6 @@ st.markdown(
             transform: scale(1) translateY(0);
         }
     }
-    @keyframes aimsTabSwap {
-        from {
-            opacity: 0;
-            transform: translateY(6px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
 
     /* Tab content & sticky ancestors: keep overflow visible so sticky bottom input works cleanly */
     [data-testid="stMainBlockContainer"],
@@ -175,7 +165,7 @@ st.markdown(
     }
     [data-baseweb="tab-panel"],
     [role="tabpanel"] {
-        animation: aimsTabSwap 260ms var(--aims-ease) both;
+        animation: aimsFadeIn 220ms var(--aims-ease) both;
     }
 
     [data-testid="stChatMessage"] {
