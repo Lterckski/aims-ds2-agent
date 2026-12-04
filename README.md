@@ -4,6 +4,10 @@ AI agent for the DS2 Hackathon that answers questions about air quality, traffic
 
 > **Status:** project skeleton only. This structure (folders, empty stub files, setup steps) was created before the hackathon started. All agent logic is written during the event.
 
+## Working with AI helpers
+
+Claude and Google Antigravity both work on this repo. Read [HANDOFF.md](HANDOFF.md) before starting a task and update it when you finish. `AGENTS.md` (read by Antigravity) and `CLAUDE.md` (read by Claude) point both AIs to it.
+
 ## Stack
 
 - Python 3.11 or newer
