@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 import os
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import requests
@@ -115,59 +116,67 @@ def get(
     return data
 
 
+def _newest_rows(dataset: str, page_size: int, params: dict[str, Any], first: dict[str, Any]) -> list[dict[str, Any]]:
+    """Given page 1 of a query, return its newest `page_size` rows (pages are ordered oldest first)."""
+    total = int(first.get("total", 0))
+    if total <= page_size:
+        return list(first.get("items", []))
+    last_page = math.ceil(total / page_size)
+    items = list(get(dataset, {**params, "page": last_page, "pageSize": page_size}).get("items", []))
+    # A partly filled last page: top it up with the page before it.
+    if len(items) < page_size and last_page > 1:
+        prev = get(dataset, {**params, "page": last_page - 1, "pageSize": page_size}).get("items", [])
+        items = (list(prev) + items)[-page_size:]
+    return items
+
+
 def get_paginated_latest(
     dataset: str,
     *,
     limit: int = 200,
     from_time: str | None = None,
     to_time: str | None = None,
+    recent_hours: int = 12,
 ) -> dict[str, Any]:
     """Fetch the most recent slice of a paginated time-series dataset (`moms_aq`, `moms_traffic`).
 
-    - If `from_time` or `to_time` is provided, queries that exact time window (up to `limit` rows).
-    - Otherwise, checks `total` with a 1-row probe and fetches the last page(s) so we always
-      return the newest available readings instead of 2019 rows from page 1.
+    - With `from_time`/`to_time`: the newest `limit` rows inside that window.
+    - Without: first asks only for the last `recent_hours` (one fast call, about 0.5 s on
+      `moms_aq` instead of about 15 s for paging to the end of 246k rows). If that window is
+      empty (historical datasets such as `moms_traffic`), it pages to the end of the dataset.
 
     Returns:
-        {"total": int, "items": list[dict], "source_dataset": str}
+        {"total": rows matching the query (the recent window, or the whole dataset), "items", "source_dataset"}
     """
     page_size = max(1, min(limit, 200))
 
     if from_time or to_time:
-        data = get(
-            dataset,
-            {
-                "page": 1,
-                "pageSize": page_size,
-                "fromTime": from_time,
-                "toTime": to_time,
-            },
-        )
+        params = {"fromTime": from_time, "toTime": to_time}
+        first = get(dataset, {**params, "page": 1, "pageSize": page_size})
         return {
-            "total": data.get("total", len(data.get("items", []))),
-            "items": data.get("items", []),
+            "total": first.get("total", len(first.get("items", []))),
+            "items": _newest_rows(dataset, page_size, params, first),
             "source_dataset": dataset,
         }
 
-    # Probe total record count cheaply
-    probe = get(dataset, {"page": 1, "pageSize": 1})
-    total = int(probe.get("total", 0))
-    if total == 0:
+    # Rounded to the hour so repeat questions hit the cache instead of a new URL every second.
+    since_dt = (datetime.now(timezone.utc) - timedelta(hours=recent_hours)).replace(minute=0, second=0, microsecond=0)
+    since = since_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    recent = get(dataset, {"fromTime": since, "page": 1, "pageSize": page_size})
+    if int(recent.get("total", 0)) > 0:
+        return {
+            "total": recent.get("total"),
+            "items": _newest_rows(dataset, page_size, {"fromTime": since}, recent),
+            "source_dataset": dataset,
+        }
+
+    # Nothing in the recent window: page to the end of the whole dataset.
+    probe = get(dataset, {"page": 1, "pageSize": page_size})
+    if int(probe.get("total", 0)) == 0:
         return {"total": 0, "items": [], "source_dataset": dataset}
-
-    last_page = max(1, math.ceil(total / page_size))
-    last_data = get(dataset, {"page": last_page, "pageSize": page_size})
-    items: list[dict[str, Any]] = list(last_data.get("items", []))
-
-    # If the final page is partially filled and we want closer to `limit` rows, grab the previous page too.
-    if len(items) < page_size and last_page > 1:
-        prev_data = get(dataset, {"page": last_page - 1, "pageSize": page_size})
-        items = list(prev_data.get("items", [])) + items
-        items = items[-page_size:]
-
     return {
-        "total": total,
-        "items": items,
+        "total": int(probe["total"]),
+        "items": _newest_rows(dataset, page_size, {}, probe),
         "source_dataset": dataset,
     }
 
