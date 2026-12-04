@@ -203,7 +203,7 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 9 | `check_data_quality` | `tools.py` | Luther | 9:30 PM | todo |
 | 10 | `plan_clean_commute` | `tools.py` | Luther | 10:15 PM | todo |
 | 11 | Cross-pilot bonus: Cluj air + ClujBike, side-by-side compare, Greek/Slovenian/Romanian answers | `connector.py`, `tools.py`, `agent.py` | Luther | 10:30 PM (Checkpoint 3) | todo |
-| 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther | 11:15 PM | todo |
+| 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther (Claude) | 11:15 PM | done |
 | 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
 | 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
 | 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther | 11:15 PM | todo |
@@ -249,6 +249,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 6:30 PM | Claude (for Luther) | Task #12: `docker/Dockerfile` (Python 3.12, port 8501, non-root, healthcheck) and `helm/aims/` chart from DS2 `hackathonmodule` template (port 8501, image `aims:0.1.0`, 12 env var names). Image built and health-checked, chart passes `helm lint`/`helm template`. Added `*.tar`, `*.zip` to `.gitignore` |
 | 4 Dec, 6:00 PM | Claude (for Luther) | Planning only: split tasks across Luther (core build), Precious (QA + clinic), Kyle (video + submission); task board, file owners, 9-dataset `.env` names; `.env.example` placeholders for the 9 tokens |
 | 4 Dec, 5:16 PM | Antigravity | Added official DS2 dataset IDs (incl. `moms-air-qualkity-measurements` typo), judging rubric, Eclipse EDC per-dataset token note, and cross-pilot bonus (Greek/Slovenian/Romanian) to `HANDOFF.md` |
 | 4 Dec, 4:58 PM | Antigravity | Added first-time teammate setup instructions to `HANDOFF.md` and noted Docker Hub sign-in |
@@ -263,6 +264,14 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
 
+- **Docker + Helm (Task #12, done):**
+  - Build (from repo root): `docker buildx build --platform linux/amd64 -f docker/Dockerfile -t aims:0.1.0 --load .`
+  - Test locally: `docker run --rm -p 8501:8501 --env-file .env aims:0.1.0`, then open http://localhost:8501
+  - Marketplace files: `docker save -o aims.tar aims:0.1.0` and `cd helm/aims && zip -r ../../aims-chart.zip . && cd ../..` (zip holds the chart's *contents*: `Chart.yaml`, `values.yaml`, `templates/`). Both are git-ignored.
+  - The image copies only `requirements.txt` and `*.py` (so `.env` never gets in). **If the app later needs another file or folder (e.g. `.streamlit/config.toml`, a data file), add a `COPY` line in `docker/Dockerfile`.**
+  - Chart values: `app.port 8501`, `app.env true`, `image aims:0.1.0`, `service.port 8080`. The 12 env vars sit in `helm/aims/values.yaml` under `aimscomponent1.config`: the two `*_ENDPOINT`s have their public URLs, the 10 keys/tokens are `""`. **Code must treat an empty string as "not set"** (`if not os.getenv("X")`), since a deployed pod gets `X=""` until mentors fill it.
+  - If you bump the image tag, change it in both `helm/aims/templates/aimscomponent1.yaml` and the build/save commands.
+  - Correction to the packaging note below: the template's component is named `aimscomponent1`, so by the guide's rule (`https://${app.name}.hackathon.ds2.icelab.cloud`) the URL would be `https://aimscomponent1.hackathon.ds2.icelab.cloud`, not `aims.…`. The organisers' script is really called `upatechart.sh` (typo in their repo). Confirm the URL at the clinic.
 - **Organisers' guide (`ds2-eu/HackathonDS2`), key facts for packaging:** start from `chart/hackathonmodule/`, rename with `./updatechart.sh aims` (lowercase only; `app.name` becomes the Kubernetes namespace). In the HelmRelease set `values.app.port` to Streamlit's port (`8501`), `values.image.name`/`tag` to a real tag (not `latest`), keep `values.service.port: 8080`. Env vars go in `values.yaml` under the component key's `config:` block, but **only variable names / non-secret values**: the uploaded chart is deployed exactly as uploaded. Deployed URL will be `https://aims.hackathon.ds2.icelab.cloud`. Marketplace zip holds the chart folder's contents (not the folder itself); image via `docker save -o aims.tar <image>:<tag>` with the same name and tag as `values.yaml`. Upload as an on-premise asset at https://marketplacefrontend.central.ds2.icelab.cloud/. Tokens for the deployed agent go to the mentors privately (the guide says email them with the video); the GitHub issue is public, so list names only. The guide's zip command (`zip -r myagent/*`) looks incomplete: confirm at the clinic.
 - **Team split (decided 4 Dec, 6:00 PM):** Luther does all code and packaging with the AI helpers. Precious and Kyle have no code tasks, so AI helpers should never assign them code or ask them to edit code files.
 - **Eclipse EDC & per-dataset tokens:** All contracts/negotiations are pre-completed in the sandbox; our agent starts at Step 7 (HTTP pull via Connector APIs). **Every dataset has its own endpoint and access token**, so `connector.py` must support per-dataset tokens rather than a single global key.

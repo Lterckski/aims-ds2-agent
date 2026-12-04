@@ -27,3 +27,7 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Packaging outputs (Marketplace upload files, can be hundreds of MB)
+*.tar
+*.zip

@@ -1,0 +1,23 @@
+# values
+# These become environment variables inside the A.I.M.S container at deploy time.
+# NEVER put real keys or tokens in this file: the chart is uploaded to the
+# Marketplace and deployed exactly as uploaded. The mentors fill in the secret
+# values privately at deployment. The two endpoints are public URLs, so they
+# have their real values (same as .env.example).
+aimscomponent1:
+  config:
+    # Gemini API key (Google AI Studio)
+    GEMINI_API_KEY: ""
+    # Slovenia pilot (Murska Sobota)
+    DS2_MOMS_ENDPOINT: "https://ds2dataplane.ds2b.murska-sobota.si/api/public"
+    DS2_MOMS_AQ_TOKEN: ""
+    DS2_MOMS_GEO_TOKEN: ""
+    DS2_MOMS_TRAFFIC_TOKEN: ""
+    DS2_MOMS_BIKES_TOKEN: ""
+    DS2_MOMS_STREETS_TOKEN: ""
+    DS2_MOMS_DISTRICTS_TOKEN: ""
+    DS2_MOMS_SETTLEMENTS_TOKEN: ""
+    # Romania pilot (Cluj-Napoca, cross-pilot bonus)
+    DS2_CLUJ_ENDPOINT: "https://ds2dataplane.idt.transilvaniait.ro/api/public"
+    DS2_CLUJ_AQ_TOKEN: ""
+    DS2_CLUJ_BIKES_TOKEN: ""
