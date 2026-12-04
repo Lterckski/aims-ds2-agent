@@ -55,7 +55,7 @@ ask a teammate. Do not delete someone else's work to make the conflict go away.
 
 ## 2. Project in one minute
 
-- **Name:** A.I.M.S (Team: **2 + 1**)
+- **Name:** A.I.M.S (**Air In My Street**) (Team: **2 + 1**)
 - **Event:** DS2 Hackathon, Friday 4 December 2026 (Slovenia pilot)
 - **Goal:** a chat agent that answers questions about **air quality, traffic and
   bike-hire stations in Slovenia**, using pilot data from the **DS2 Connector**
@@ -254,6 +254,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 6:36 PM | Antigravity (for Luther) | Added interactive 3D City Map (`pydeck`, Murska Sobota districts + air/traffic 3D columns, Cluj Napoca live ClujBike 3D columns), upgraded UI branding to A.I.M.S (Air In My Street), and simplified `agent.py` to warm plain language without raw coordinates or hyphens |
 | 4 Dec, 6:31 PM | Claude (for Kyle) | Task #18: `DEMO_SCRIPT.md`, a timed 3:50 narration script (problem, 9 Connector datasets, pre-event disclosure, 4 sidebar questions, Slovenia vs Cluj compare, Slovenian answer, backup plan, rubric checklist) |
 | 4 Dec, 6:19 PM | Antigravity (for Luther) | Tasks #2–#11: built `connector.py`, `tools.py` (all 6 tools + `compare_pilots` + parallel GeoJSON district mapping + WHO/EU limits), `agent.py` (`gemini-3.5-flash` chat AFC + multilingual), and `app.py` (Streamlit UI). Verified live against all 9 DS2 datasets + Gemini |
 | 4 Dec, 6:30 PM | Claude (for Luther) | Task #12: `docker/Dockerfile` (Python 3.12, port 8501, non-root, healthcheck) and `helm/aims/` chart from DS2 `hackathonmodule` template (port 8501, image `aims:0.1.0`, 12 env var names). Image built and health-checked, chart passes `helm lint`/`helm template`. Added `*.tar`, `*.zip` to `.gitignore` |

@@ -691,3 +691,140 @@ ALL_TOOLS = [
     plan_clean_commute,
     compare_pilots,
 ]
+
+
+def get_map_data(city: str = "murska sobota") -> dict[str, Any]:
+    """Return clean 3D map layers built strictly from live DS2 Connector coordinates."""
+    city_l = (city or "murska sobota").lower()
+
+    if "cluj" in city_l:
+        raw = connector.get("cluj_bikes") or []
+        aq = get_air_quality("cluj")
+        stations: list[dict[str, Any]] = []
+        for s in raw:
+            lat = _safe_float(s.get("Latitude"))
+            lon = _safe_float(s.get("Longitude"))
+            if lat is None or lon is None:
+                continue
+            free_bikes = int(float(s.get("Nr_porti_cu_bicicleta") or 0))
+            free_docks = int(float(s.get("Nr_porti_fara_bicicleta") or 0))
+            active = str(s.get("IsActive", "1")) == "1"
+            if not active:
+                color = [148, 163, 184, 210]  # slate
+            elif free_bikes >= 5:
+                color = [16, 185, 129, 220]   # emerald
+            elif free_bikes >= 1:
+                color = [245, 158, 11, 220]   # amber
+            else:
+                color = [239, 68, 68, 220]    # red
+            stations.append(
+                {
+                    "name": str(s.get("Statie", "Station")),
+                    "lat": lat,
+                    "lon": lon,
+                    "free_bikes": free_bikes,
+                    "free_docks": free_docks,
+                    "elevation": max(free_bikes * 45, 35),
+                    "color": color,
+                    "label": f"{s.get('Statie')}: {free_bikes} free bikes, {free_docks} free docks",
+                }
+            )
+        return {
+            "city": "Cluj Napoca (Romania)",
+            "center": {"lat": 46.7712, "lon": 23.6236, "zoom": 12.6},
+            "points": stations,
+            "polygons": [],
+            "pm10_latest": aq.get("pollutants", {}).get("pm10", {}).get("latest"),
+            "total_free_bikes": sum(s["free_bikes"] for s in stations),
+            "active_stations": len(stations),
+        }
+
+    # Slovenia: Murska Sobota (districts + air sensors + traffic counters)
+    aq = get_air_quality("murska sobota", limit=150)
+    traffic = get_traffic(limit=150)
+
+    polygons: list[dict[str, Any]] = []
+    try:
+        districts = connector.get("moms_districts") or []
+        for d in districts:
+            geom = _safe_geo(int(d["id"]))
+            if isinstance(geom, dict) and geom.get("coordinates"):
+                gtype = geom.get("type")
+                rings = (
+                    [geom["coordinates"][0]]
+                    if gtype == "Polygon"
+                    else [poly[0] for poly in geom["coordinates"] if poly]
+                )
+                for ring in rings:
+                    polygons.append({"name": d.get("naziv", "District"), "polygon": ring})
+    except connector.ConnectorError:
+        pass
+
+    aq_points: list[dict[str, Any]] = []
+    for s in aq.get("sensors", []):
+        coords = s.get("coordinates")
+        if not coords:
+            continue
+        pm10 = s.get("avg_pm10")
+        val = pm10 if pm10 is not None else 15.0
+        if pm10 is None:
+            color = [148, 163, 184, 210]
+            verdict = "No PM10 reading"
+        elif pm10 > 50:
+            color = [239, 68, 68, 230]    # red: above EU limit
+            verdict = "Above EU limit"
+        elif pm10 > 45:
+            color = [245, 158, 11, 230]   # amber: above WHO guideline
+            verdict = "Above WHO guideline"
+        else:
+            color = [16, 185, 129, 230]   # green: good
+            verdict = "Within WHO guideline"
+        aq_points.append(
+            {
+                "name": f"Air Sensor #{s['entity_id']} ({s['district']})",
+                "lat": coords["lat"],
+                "lon": coords["lon"],
+                "pm10": pm10,
+                "no2": s.get("avg_no2"),
+                "o3": s.get("avg_o3"),
+                "elevation": max(val * 12, 80),
+                "color": color,
+                "label": (
+                    f"Air Sensor #{s['entity_id']} ({s['district']}) | "
+                    f"PM10: {pm10 if pm10 is not None else 'N/A'} µg/m³ ({verdict})"
+                ),
+            }
+        )
+
+    traffic_points: list[dict[str, Any]] = []
+    for c in traffic.get("counters", []):
+        coords = c.get("coordinates")
+        if not coords:
+            continue
+        avg_v = c.get("avg_per_interval") or 0
+        traffic_points.append(
+            {
+                "name": f"Traffic Counter #{c['entity_id']} ({c['district']})",
+                "lat": coords["lat"],
+                "lon": coords["lon"],
+                "avg_vehicles": avg_v,
+                "elevation": max(avg_v * 6, 70),
+                "color": [59, 130, 246, 220],  # blue
+                "label": (
+                    f"Traffic Counter #{c['entity_id']} ({c['district']}) | "
+                    f"Avg {avg_v} vehicles per interval (peak {c['peak_count']})"
+                ),
+            }
+        )
+
+    return {
+        "city": "Murska Sobota (Slovenia)",
+        "center": {"lat": 46.6625, "lon": 16.1664, "zoom": 12.4},
+        "points": aq_points,
+        "traffic_points": traffic_points,
+        "polygons": polygons,
+        "pm10_avg": aq.get("pollutants", {}).get("pm10", {}).get("avg"),
+        "sensor_count": len(aq_points),
+        "counter_count": len(traffic_points),
+        "time_range": aq.get("time_range"),
+    }
