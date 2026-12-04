@@ -433,43 +433,119 @@ with tab_map:
             unsafe_allow_html=True,
         )
 
-        layers = []
-        if mdata.get("points"):
-            bike_df = pd.DataFrame(mdata["points"])
-            layers.append(
-                pdk.Layer(
-                    "ScatterplotLayer",
-                    data=bike_df,
-                    get_position="[lon, lat]",
-                    get_radius=120,
-                    radius_min_pixels=7,
-                    radius_max_pixels=15,
-                    get_fill_color="color",
-                    get_line_color=[255, 255, 255, 240],
-                    stroked=True,
-                    line_width_min_pixels=2,
-                    pickable=True,
-                    auto_highlight=True,
+        stations = mdata.get("points", [])
+        col_map, col_info = st.columns([2.6, 1.4], gap="medium")
+
+        with col_map:
+            layers = []
+            if stations:
+                bike_df = pd.DataFrame(stations)
+                layers.append(
+                    pdk.Layer(
+                        "ScatterplotLayer",
+                        id="cluj_bikes_layer",
+                        data=bike_df,
+                        get_position="[lon, lat]",
+                        get_radius=105,
+                        radius_min_pixels=7,
+                        radius_max_pixels=14,
+                        get_fill_color="color",
+                        get_line_color=[255, 255, 255, 245],
+                        stroked=True,
+                        line_width_min_pixels=2,
+                        pickable=True,
+                        auto_highlight=True,
+                    )
                 )
+                layers.append(
+                    pdk.Layer(
+                        "TextLayer",
+                        id="cluj_bike_labels",
+                        data=bike_df,
+                        get_position="[lon, lat]",
+                        get_text="short_label",
+                        get_size=12,
+                        get_color=[15, 23, 42, 240] if map_theme == "Light Street Map" else [248, 250, 252, 240],
+                        get_background_color=[255, 255, 255, 215] if map_theme == "Light Street Map" else [15, 23, 42, 210],
+                        background=True,
+                        background_padding=[4, 2, 4, 2],
+                        get_pixel_offset=[0, -18],
+                        get_alignment_baseline="'bottom'",
+                        pickable=True,
+                    )
+                )
+
+            view = pdk.ViewState(
+                latitude=mdata["center"]["lat"],
+                longitude=mdata["center"]["lon"],
+                zoom=13.4,
+                pitch=42,
+                bearing=15,
+            )
+            chart_state = st.pydeck_chart(
+                pdk.Deck(
+                    map_style=basemap_url,
+                    initial_view_state=view,
+                    layers=layers,
+                    tooltip={"text": "{label}"},
+                ),
+                use_container_width=True,
+                on_select="rerun",
+                selection_mode="single-object",
+                key="cluj_bike_map",
+            )
+            st.caption(
+                "Click any station dot or label on the map to open its live details on the right. "
+                "Data source: DS2 Connector (ClujBike Stations, Cluj Airquality History)."
             )
 
-        view = pdk.ViewState(
-            latitude=mdata["center"]["lat"],
-            longitude=mdata["center"]["lon"],
-            zoom=13.4,
-            pitch=42,
-            bearing=15,
-        )
-        st.pydeck_chart(
-            pdk.Deck(
-                map_style=basemap_url,
-                initial_view_state=view,
-                layers=layers,
-                tooltip={"text": "{label}"},
-            ),
-            use_container_width=True,
-        )
-        st.caption(
-            "Hover over any station dot for live free bikes and free docks. "
-            "All data comes directly from DS2 Connector datasets (ClujBike Stations, Cluj Airquality History)."
-        )
+        # Resolve clicked station from pydeck selection, or let user pick from dropdown
+        clicked_name = None
+        if chart_state and getattr(chart_state, "selection", None):
+            objects = chart_state.selection.get("objects", {})
+            for layer_objs in objects.values():
+                if layer_objs:
+                    clicked_name = layer_objs[0].get("name")
+                    break
+
+        with col_info:
+            st.markdown("#### Bike Station Details")
+            station_names = [s["name"] for s in stations]
+            default_idx = station_names.index(clicked_name) if clicked_name in station_names else 0
+            selected_name = st.selectbox(
+                "Selected station",
+                station_names,
+                index=default_idx,
+                label_visibility="collapsed",
+            ) if station_names else None
+
+            sel = next((s for s in stations if s["name"] == selected_name), None)
+            if sel:
+                total = max(sel.get("total_slots", 0), 1)
+                free_b = sel.get("free_bikes", 0)
+                free_d = sel.get("free_docks", 0)
+                serv_d = sel.get("service_docks", 0)
+
+                if not sel.get("active", True):
+                    st.error(f"**{sel['name']}**\n\nStation currently inactive")
+                elif free_b >= 5:
+                    st.success(f"**{sel['name']}**\n\nPlenty of bikes available ({free_b} ready)")
+                elif free_b >= 1:
+                    st.warning(f"**{sel['name']}**\n\nLow availability ({free_b} left)")
+                else:
+                    st.error(f"**{sel['name']}**\n\nNo free bikes right now")
+
+                m1, m2 = st.columns(2)
+                m1.metric("Free Bikes", free_b)
+                m2.metric("Free Docks", free_d)
+                st.progress(min(free_b / total, 1.0), text=f"{free_b} of {total} docks have bikes")
+                st.markdown(
+                    f"""
+                    * **Station ID:** `{sel.get('id', 'N/A')}`
+                    * **Total Capacity:** {sel.get('total_slots', 0)} docks
+                    * **Out of Service Docks:** {serv_d}
+                    * **Status:** {'Active' if sel.get('active', True) else 'Inactive'}
+                    """
+                )
+            else:
+                st.info("Click any station on the map to inspect its live availability.")

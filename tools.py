@@ -716,25 +716,33 @@ def get_map_data(city: str = "murska sobota") -> dict[str, Any]:
                 continue
             free_bikes = int(float(s.get("Nr_porti_cu_bicicleta") or 0))
             free_docks = int(float(s.get("Nr_porti_fara_bicicleta") or 0))
+            service_docks = int(float(s.get("Nr_porti_service") or 0))
+            total_slots = free_bikes + free_docks + service_docks
             active = str(s.get("IsActive", "1")) == "1"
             if not active:
                 color = [148, 163, 184, 210]  # slate
             elif free_bikes >= 5:
-                color = [16, 185, 129, 220]   # emerald
+                color = [16, 185, 129, 230]   # emerald
             elif free_bikes >= 1:
-                color = [245, 158, 11, 220]   # amber
+                color = [245, 158, 11, 230]   # amber
             else:
-                color = [239, 68, 68, 220]    # red
+                color = [239, 68, 68, 230]    # red
+            st_name = str(s.get("Statie", "Station"))
             stations.append(
                 {
-                    "name": str(s.get("Statie", "Station")),
+                    "id": str(s.get("Id", "")),
+                    "name": st_name,
+                    "short_label": f"{st_name} ({free_bikes})",
                     "lat": lat,
                     "lon": lon,
                     "free_bikes": free_bikes,
                     "free_docks": free_docks,
+                    "service_docks": service_docks,
+                    "total_slots": total_slots,
+                    "active": active,
                     "elevation": max(free_bikes * 45, 35),
                     "color": color,
-                    "label": f"{s.get('Statie')}: {free_bikes} free bikes, {free_docks} free docks",
+                    "label": f"{st_name}: {free_bikes} free bikes, {free_docks} free docks",
                 }
             )
         return {
