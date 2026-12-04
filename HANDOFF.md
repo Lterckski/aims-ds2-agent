@@ -161,7 +161,7 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 | `connector.py` | Talks to the DS2 Connector (9 per-dataset tokens) | Luther | |
 | `tools.py` | The six tools above | Luther | |
 | `agent.py` | Gemini agent that picks and calls tools | Luther | |
-| `app.py` | Streamlit chat page | Luther | Luther (Claude) |
+| `app.py` | Streamlit chat page | Luther | |
 | `requirements.txt` | Python packages | Luther | |
 | `docker/`, `helm/aims/` | Container image + Helm chart (from the DS2 `hackathonmodule` template) | Luther | |
 | `README.md` | Setup steps for humans | Luther | |
@@ -174,17 +174,11 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 
 _Update this block whenever something important changes._
 
-- **Last updated:** 4 Dec 2026, 7:44 PM PHT (Handing off to Claude on PR #4)
+- **Last updated:** 4 Dec 2026, 8:20 PM PHT (Claude finished full page translations on PR #4)
 - **Branch / commit:** `docs/final-readme-and-demo-sync` (PR #4: https://github.com/Lterckski/aims-ds2-agent/pull/4)
-- **Works now:** Complete working app + verified `linux/amd64` Docker image (`aims:0.1.0`, `HEALTHY after 9s: ok`) + `helm lint` passed + `aims.tar` & `aims-chart.zip` exported.
-  - `assets/aims-logo.svg` integrated everywhere (favicon, sidebar, hero card, chat drawer) and copied in `docker/Dockerfile`.
-  - Dedicated rightmost **Chat Drawer** beside the map (`💬 Ask A.I.M.S` / `✕` toggle) + bold DS2 teal segmented pill switcher for the two main tabs (`Ask Air In My Street` / `Live Air Hazard Map`).
-  - All 9 DS2 datasets live, 7 tools, Project NOAH style hazard map, Google Maps style traffic roads, clickable ClujBike panel, resilient `gemini-3.5-flash-lite` / `3.1-flash-lite` fallback + 503 retry, and instant chat history translation.
-- **Handing off to Claude (next immediate tasks):**
-  1. Add full-page UI internationalization (static `UI_STRINGS` dict for English, Slovenian, Romanian, Greek) in `app.py` so switching **Response language** translates the *entire page* (hero, tabs, sidebar, quick prompts, metrics, legends, Know Your Air, Bike Station Details, chat drawer), not just chat messages.
-  2. Double-check the bold segmented tab switcher (`6415b4f`) renders cleanly.
-  3. Rebuild `aims:0.1.0` (`linux/amd64`, cached ~3s), smoke-test `/_stcore/health`, and re-export `aims.tar` + `aims-chart.zip`.
-  4. Merge PR #4 into `main`, then guide Luther through the remaining QA / 9:00 PM clinic / video / Marketplace submission to-dos.
+- **Works now:** Complete working app. The **Response language** dropdown now translates the whole page (English, Slovenian, Romanian, Greek), not only the chat. The bold teal tab switcher now shows on the current Streamlit version (it was falling back to plain underlined tabs before).
+- **Not yet done:** the final Docker rebuild and `aims.tar` / `aims-chart.zip` re export (Task 12e). The `aims.tar` made at 7:44 PM is **out of date**: it does not have the translations. Rebuild after the UI/UX teammate finishes, before the 11:15 PM code freeze.
+- **Next step:** UI/UX teammate polishes the page on top of this branch, then Luther merges PR #4, rebuilds and re exports (commands in section 8), and uploads to the Marketplace.
 
 ---
 
@@ -213,7 +207,8 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
 | 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
 | 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther (Antigravity) | 11:15 PM | done |
-| 12d | Full page UI language switching (`UI_STRINGS` for EN/SL/RO/EL), tab switcher check, final Docker rebuild + re export | `app.py`, `HANDOFF.md` | Luther (Claude) | 9:00 PM | in progress |
+| 12d | Full page UI language switching (`UI_STRINGS` for EN/SL/RO/EL) + bold tab switcher fix | `app.py`, `HANDOFF.md` | Luther (Claude) | 9:00 PM | done |
+| 12e | Final Docker rebuild (`aims:0.1.0`, `linux/amd64`), `/_stcore/health` check, re export `aims.tar` + `aims-chart.zip` on Luther's Mac. **Do this only after the UI/UX teammate's changes are merged** | `docker/`, `helm/aims/` | Luther | 11:00 PM | todo |
 
 ### Precious: QA + clinic (no code)
 
@@ -256,6 +251,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 8:20 PM | Claude (for Luther) | Task 12d: `UI_STRINGS` in `app.py` translates the whole page (hero, tabs, sidebar, quick prompts, starter cards, metrics, legends, Know Your Air, Bike Station Details, chat drawer) into EN/SL/RO/EL; fixed tab switcher CSS for Streamlit 1.5x+ (react aria tabs); map tab now shows a clear warning instead of a crash when the Connector returns nothing. Docker rebuild moved to Task 12e (after UI freeze) |
 | 4 Dec, 7:44 PM | Antigravity (for Luther) | Integrated `assets/aims-logo.svg` into `app.py` & `docker/Dockerfile`, built standalone rightmost Chat Drawer + bold DS2 teal segmented tab switcher, verified `linux/amd64` `aims:0.1.0` Docker container (`HEALTHY after 9s: ok`), passed `helm lint`, exported `aims.tar` & `aims-chart.zip`, updated PR #4 and handed off full-page i18n + final rebuild to Claude |
 | 4 Dec, 7:28 PM | Antigravity (for Luther) | Task #12c + polish: Project NOAH style Live Air Hazard Map (OpenFreeMap Liberty angled textures + PM10 heatmap + district shading), Google Maps style colored traffic roads from `MOMS_STREETS`, clickable ClujBike panel, side-by-side map Chat tab, resilient `gemini-3.5-flash-lite`/`3.1-flash-lite` fallback + 503 retry, instant live chat translation, rounded pill UI polish, updated `README.md`, `DEMO_SCRIPT.md`, and `HANDOFF.md` |
 | 4 Dec, 6:36 PM | Antigravity (for Luther) | Added interactive 3D City Map (`pydeck`, Murska Sobota districts + air/traffic 3D columns, Cluj Napoca live ClujBike 3D columns), upgraded UI branding to A.I.M.S (Air In My Street), and simplified `agent.py` to warm plain language without raw coordinates or hyphens |
@@ -275,6 +271,10 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
+
+- **UI translations (Task 12d):** every fixed text on the page lives in `UI_STRINGS` near the top of `app.py`, one block per language (`en`, `sl`, `ro`, `el`), and code reads it with `t("key")`. **If you add or change any visible text, add the key to all four blocks** (no hyphens or em dashes). Radios use fixed codes (`moms`/`cluj`, `light`/`dark`, `both`/`traffic`/`air`) with `format_func` for the display text, and the language dropdown has `key="ui_language"`, so switching language never resets the choices. Known limits: switching language jumps back to the first tab (Streamlit rebuilds the tabs when their labels change), and map hover tooltips and AI answers come from `tools.py` / Gemini, not from `UI_STRINGS`. English `SAMPLE_QUESTIONS` are unchanged, so `DEMO_SCRIPT.md` still matches.
+- **Tab switcher CSS:** Streamlit 1.5x and newer draw tabs with `[data-testid="stTab"]` (react aria), not `[data-baseweb="tab"]`. The CSS in `app.py` targets both. `requirements.txt` is not pinned, so the Docker image gets the newest Streamlit: check the page in the container after the rebuild.
+- **Starter cards (for the UI/UX teammate):** on Streamlit 1.68 the four starter card buttons show title and question on one line, cut off with "...". Worth fixing in the redesign.
 
 - **Demo script (Task #18):** `DEMO_SCRIPT.md` clicks the app's sidebar **Try asking** buttons by their exact text. **If anyone edits `SAMPLE_QUESTIONS` in `app.py`, update `DEMO_SCRIPT.md` too.** Traffic data stops at 2 Nov 2026, so the script never says traffic is "live".
 - **Live DS2 dataset facts (verified 4 Dec, 6:10 PM):**
