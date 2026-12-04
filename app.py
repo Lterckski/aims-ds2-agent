@@ -6,6 +6,9 @@ Run locally with:
 
 from __future__ import annotations
 
+import base64
+from pathlib import Path
+
 import pandas as pd
 import pydeck as pdk
 import streamlit as st
@@ -14,9 +17,13 @@ import connector
 from agent import AIMSAgent
 from tools import get_map_data
 
+LOGO_PATH = Path(__file__).parent / "assets" / "aims-logo.svg"
+LOGO_B64 = base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii") if LOGO_PATH.exists() else ""
+LOGO_DATA_URI = f"data:image/svg+xml;base64,{LOGO_B64}" if LOGO_B64 else ""
+
 st.set_page_config(
     page_title="A.I.M.S | Air In My Street",
-    page_icon="🌍",
+    page_icon=str(LOGO_PATH) if LOGO_PATH.exists() else "🌍",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -267,6 +274,38 @@ st.markdown(
         animation: aimsFadeUp 320ms var(--aims-ease) both;
     }
 
+    .logo-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.94);
+        border-radius: 12px;
+        padding: 4px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+        flex-shrink: 0;
+    }
+
+    .chat-drawer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.25rem 0 0.65rem 0;
+        border-bottom: 1px solid var(--aims-border);
+        margin-bottom: 0.75rem;
+    }
+    .chat-drawer-kicker {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #94a3b8;
+    }
+    .drawer-hero {
+        text-align: center;
+        padding: 1.4rem 0.75rem 1rem 0.75rem;
+        animation: aimsFadeUp 280ms var(--aims-ease) both;
+    }
+
     /* Respect reduced motion preferences */
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
@@ -348,12 +387,43 @@ def _submit_question(prompt: str, language: str) -> None:
     )
 
 
+def _logo_img(size: int = 34, radius: int = 10) -> str:
+    if not LOGO_DATA_URI:
+        return ""
+    return (
+        f"<span class='logo-badge' style='border-radius:{radius}px; width:{size + 8}px; height:{size + 8}px;'>"
+        f"<img src='{LOGO_DATA_URI}' width='{size}' height='{size}' alt='A.I.M.S logo' style='display:block;' />"
+        f"</span>"
+    )
+
+
 def _render_side_chat(key_prefix: str, language: str) -> None:
-    """Compact scrollable chat panel displayed alongside the Live Air Hazard Map."""
-    chat_box = st.container(height=420, border=True)
+    """Dedicated rightmost chat drawer styled cleanly beside the map."""
+    hdr_left, hdr_right = st.columns([4, 1], vertical_alignment="center")
+    with hdr_left:
+        st.markdown(
+            "<div class='chat-drawer-kicker'>ASK A.I.M.S · AIR IN MY STREET</div>",
+            unsafe_allow_html=True,
+        )
+    with hdr_right:
+        if st.button("✕", key=f"{key_prefix}_close_drawer", help="Close chat drawer", use_container_width=True):
+            st.session_state.map_chat_open = False
+            st.rerun()
+
+    chat_box = st.container(height=470, border=True)
     with chat_box:
         if not st.session_state.messages:
-            st.caption("Ask anything about the sensors, districts, traffic roads, or bike stations on the map.")
+            st.markdown(
+                f"""
+                <div class="drawer-hero">
+                    <div style="margin-bottom:0.85rem;">{_logo_img(size=72, radius=999)}</div>
+                    <p style="font-size:0.9rem; color:#cbd5e1; margin:0; line-height:1.5;">
+                        Ask about air quality, shaded districts, traffic roads, or bike stations while viewing the map.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         for msg in st.session_state.messages:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
@@ -361,18 +431,19 @@ def _render_side_chat(key_prefix: str, language: str) -> None:
                     _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
 
     with st.form(f"{key_prefix}_chat_form", clear_on_submit=True):
-        c_in, c_btn = st.columns([4, 1.3], gap="small")
+        c_in, c_btn = st.columns([3.8, 1.3], gap="small")
         with c_in:
             q = st.text_input(
-                "Ask while viewing map",
-                placeholder="Ask about this map...",
+                "Ask A.I.M.S something",
+                placeholder="Ask A.I.M.S something...",
                 label_visibility="collapsed",
             )
         with c_btn:
-            sent = st.form_submit_button("Ask", use_container_width=True)
+            sent = st.form_submit_button("SEND", use_container_width=True)
         if sent and q.strip():
             _submit_question(q.strip(), language)
             st.rerun()
+    st.caption("Live answers powered by DS2 Connector APIs and Gemini.")
 
 
 if "messages" not in st.session_state:
@@ -387,10 +458,23 @@ if "active_language" not in st.session_state:
 if "translation_cache" not in st.session_state:
     st.session_state.translation_cache = {}
 
+if "map_chat_open" not in st.session_state:
+    st.session_state.map_chat_open = True
+
 # ---------- Sidebar ----------
 with st.sidebar:
-    st.markdown("### 🌍 A.I.M.S")
-    st.caption("**Air In My Street** · Team 2 + 1")
+    st.markdown(
+        f"""
+        <div style="display:flex; align-items:center; gap:0.65rem; margin-bottom:0.35rem;">
+            {_logo_img(size=34, radius=10)}
+            <div>
+                <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:1.2rem; font-weight:800; line-height:1.1;">A.I.M.S</div>
+                <div style="font-size:0.78rem; opacity:0.75;">Air In My Street · Team 2 + 1</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     language = st.selectbox(
         "Response language",
@@ -445,10 +529,13 @@ if language != st.session_state.active_language:
 
 # ---------- Hero Header ----------
 st.markdown(
-    """
+    f"""
     <div class="hero-card">
         <span class="hero-badge">DS2 Live Pilot Intelligence · Slovenia &amp; Romania</span>
-        <p class="hero-title">🌍 A.I.M.S · Air In My Street</p>
+        <div style="display:flex; align-items:center; gap:0.9rem; margin-bottom:0.35rem;">
+            {_logo_img(size=44, radius=12)}
+            <p class="hero-title" style="margin:0;">A.I.M.S · Air In My Street</p>
+        </div>
         <p class="hero-sub">
             Plain everyday answers and an interactive live air hazard map powered directly by DS2 Connector
             pilot data for Murska Sobota and Cluj Napoca.
@@ -528,7 +615,7 @@ with tab_chat:
 
 # ---------- Tab 2: Interactive Hazard Map ----------
 with tab_map:
-    col_pick, col_style, col_refresh = st.columns([3, 2, 1])
+    col_pick, col_style, col_refresh, col_chat_btn = st.columns([2.6, 1.8, 0.9, 1.1])
     with col_pick:
         map_city = st.radio(
             "Choose pilot city",
@@ -546,6 +633,11 @@ with tab_map:
     with col_refresh:
         if st.button("🔄 Refresh", use_container_width=True):
             _cached_map_data.clear()
+            st.rerun()
+    with col_chat_btn:
+        chat_btn_label = "💬 Hide Chat" if st.session_state.map_chat_open else "💬 Ask A.I.M.S"
+        if st.button(chat_btn_label, key="toggle_map_chat", use_container_width=True):
+            st.session_state.map_chat_open = not st.session_state.map_chat_open
             st.rerun()
 
     basemap_url = (
@@ -612,7 +704,11 @@ with tab_map:
                 unsafe_allow_html=True,
             )
 
-        col_map, col_guide = st.columns([2.6, 1.4], gap="medium")
+        if st.session_state.map_chat_open:
+            col_map, col_guide, col_drawer = st.columns([2.2, 1.05, 1.35], gap="medium")
+        else:
+            col_map, col_guide = st.columns([2.6, 1.4], gap="medium")
+            col_drawer = None
         with col_map:
             layers = []
             if show_air and mdata.get("polygons"):
@@ -725,39 +821,39 @@ with tab_map:
             )
 
         with col_guide:
-            sub_air, sub_chat = st.tabs(["🛡️ Know Your Air", f"💬 Chat ({len(st.session_state.messages) // 2})"])
-            with sub_air:
-                if pm10_val is not None and pm10_val > 50:
-                    st.error(f"**High Air Pollution ({pm10_val} µg/m³)**\n\nAbove the EU daily limit of 50 µg/m³.")
-                    st.markdown(
-                        """
-                        **What To Do Right Now**
-                        * Limit heavy outdoor exercise inside red shaded areas.
-                        * Sensitive groups (children, older adults, asthma) should stay indoors or wear a mask outside.
-                        * Keep windows closed during busy traffic hours.
-                        * Choose greener areas or quieter hours for cycling.
-                        """
-                    )
-                elif pm10_val is not None and pm10_val > 45:
-                    st.warning(f"**Moderate Air Quality ({pm10_val} µg/m³)**\n\nAbove the WHO guideline of 45 µg/m³.")
-                    st.markdown(
-                        """
-                        **What To Do Right Now**
-                        * Light walking and commuting are fine for most people.
-                        * Sensitive groups should avoid long stays in amber or red zones.
-                        * Plan cycling during quieter traffic hours.
-                        """
-                    )
-                else:
-                    st.success(f"**Good Air Quality ({pm10_val} µg/m³)**\n\nWithin the safe WHO guideline of 45 µg/m³.")
-                    st.markdown(
-                        """
-                        **What To Do Right Now**
-                        * Great conditions for walking, cycling, and outdoor activities.
-                        * Enjoy Murska Sobota bike sharing stations across green zones.
-                        """
-                    )
-            with sub_chat:
+            st.markdown("#### Know Your Air")
+            if pm10_val is not None and pm10_val > 50:
+                st.error(f"**High Air Pollution ({pm10_val} µg/m³)**\n\nAbove the EU daily limit of 50 µg/m³.")
+                st.markdown(
+                    """
+                    **What To Do Right Now**
+                    * Limit heavy outdoor exercise inside red shaded areas.
+                    * Sensitive groups (children, older adults, asthma) should stay indoors or wear a mask outside.
+                    * Keep windows closed during busy traffic hours.
+                    * Choose greener areas or quieter hours for cycling.
+                    """
+                )
+            elif pm10_val is not None and pm10_val > 45:
+                st.warning(f"**Moderate Air Quality ({pm10_val} µg/m³)**\n\nAbove the WHO guideline of 45 µg/m³.")
+                st.markdown(
+                    """
+                    **What To Do Right Now**
+                    * Light walking and commuting are fine for most people.
+                    * Sensitive groups should avoid long stays in amber or red zones.
+                    * Plan cycling during quieter traffic hours.
+                    """
+                )
+            else:
+                st.success(f"**Good Air Quality ({pm10_val} µg/m³)**\n\nWithin the safe WHO guideline of 45 µg/m³.")
+                st.markdown(
+                    """
+                    **What To Do Right Now**
+                    * Great conditions for walking, cycling, and outdoor activities.
+                    * Enjoy Murska Sobota bike sharing stations across green zones.
+                    """
+                )
+        if col_drawer is not None:
+            with col_drawer:
                 _render_side_chat("moms_map", language)
     else:
         c1, c2, c3 = st.columns(3)
@@ -776,7 +872,11 @@ with tab_map:
         )
 
         stations = mdata.get("points", [])
-        col_map, col_info = st.columns([2.6, 1.4], gap="medium")
+        if st.session_state.map_chat_open:
+            col_map, col_info, col_drawer_ro = st.columns([2.2, 1.05, 1.35], gap="medium")
+        else:
+            col_map, col_info = st.columns([2.6, 1.4], gap="medium")
+            col_drawer_ro = None
 
         with col_map:
             layers = []
@@ -850,50 +950,50 @@ with tab_map:
                     break
 
         with col_info:
-            sub_bike, sub_chat_ro = st.tabs(["🚲 Station Details", f"💬 Chat ({len(st.session_state.messages) // 2})"])
-            with sub_bike:
-                station_names = [s["name"] for s in stations]
-                default_idx = station_names.index(clicked_name) if clicked_name in station_names else 0
-                selected_name = (
-                    st.selectbox(
-                        "Selected station",
-                        station_names,
-                        index=default_idx,
-                        label_visibility="collapsed",
-                    )
-                    if station_names
-                    else None
+            st.markdown("#### Bike Station Details")
+            station_names = [s["name"] for s in stations]
+            default_idx = station_names.index(clicked_name) if clicked_name in station_names else 0
+            selected_name = (
+                st.selectbox(
+                    "Selected station",
+                    station_names,
+                    index=default_idx,
+                    label_visibility="collapsed",
                 )
+                if station_names
+                else None
+            )
 
-                sel = next((s for s in stations if s["name"] == selected_name), None)
-                if sel:
-                    total = max(sel.get("total_slots", 0), 1)
-                    free_b = sel.get("free_bikes", 0)
-                    free_d = sel.get("free_docks", 0)
-                    serv_d = sel.get("service_docks", 0)
+            sel = next((s for s in stations if s["name"] == selected_name), None)
+            if sel:
+                total = max(sel.get("total_slots", 0), 1)
+                free_b = sel.get("free_bikes", 0)
+                free_d = sel.get("free_docks", 0)
+                serv_d = sel.get("service_docks", 0)
 
-                    if not sel.get("active", True):
-                        st.error(f"**{sel['name']}**\n\nStation currently inactive")
-                    elif free_b >= 5:
-                        st.success(f"**{sel['name']}**\n\nPlenty of bikes available ({free_b} ready)")
-                    elif free_b >= 1:
-                        st.warning(f"**{sel['name']}**\n\nLow availability ({free_b} left)")
-                    else:
-                        st.error(f"**{sel['name']}**\n\nNo free bikes right now")
-
-                    m1, m2 = st.columns(2)
-                    m1.metric("Free Bikes", free_b)
-                    m2.metric("Free Docks", free_d)
-                    st.progress(min(free_b / total, 1.0), text=f"{free_b} of {total} docks have bikes")
-                    st.markdown(
-                        f"""
-                        * **Station ID:** `{sel.get('id', 'N/A')}`
-                        * **Total Capacity:** {sel.get('total_slots', 0)} docks
-                        * **Out of Service Docks:** {serv_d}
-                        * **Status:** {'Active' if sel.get('active', True) else 'Inactive'}
-                        """
-                    )
+                if not sel.get("active", True):
+                    st.error(f"**{sel['name']}**\n\nStation currently inactive")
+                elif free_b >= 5:
+                    st.success(f"**{sel['name']}**\n\nPlenty of bikes available ({free_b} ready)")
+                elif free_b >= 1:
+                    st.warning(f"**{sel['name']}**\n\nLow availability ({free_b} left)")
                 else:
-                    st.info("Click any station on the map to inspect its live availability.")
-            with sub_chat_ro:
+                    st.error(f"**{sel['name']}**\n\nNo free bikes right now")
+
+                m1, m2 = st.columns(2)
+                m1.metric("Free Bikes", free_b)
+                m2.metric("Free Docks", free_d)
+                st.progress(min(free_b / total, 1.0), text=f"{free_b} of {total} docks have bikes")
+                st.markdown(
+                    f"""
+                    * **Station ID:** `{sel.get('id', 'N/A')}`
+                    * **Total Capacity:** {sel.get('total_slots', 0)} docks
+                    * **Out of Service Docks:** {serv_d}
+                    * **Status:** {'Active' if sel.get('active', True) else 'Inactive'}
+                    """
+                )
+            else:
+                st.info("Click any station on the map to inspect its live availability.")
+        if col_drawer_ro is not None:
+            with col_drawer_ro:
                 _render_side_chat("cluj_map", language)
