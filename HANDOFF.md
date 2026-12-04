@@ -55,7 +55,7 @@ ask a teammate. Do not delete someone else's work to make the conflict go away.
 
 ## 2. Project in one minute
 
-- **Name:** A.I.M.S
+- **Name:** A.I.M.S (Team: **2 + 1**)
 - **Event:** DS2 Hackathon, Friday 4 December 2026 (Slovenia pilot)
 - **Goal:** a chat agent that answers questions about **air quality, traffic and
   bike-hire stations in Slovenia**, using pilot data from the **DS2 Connector**
