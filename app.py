@@ -232,21 +232,48 @@ with tab_map:
         c2.metric("Active Air Sensors", mdata.get("sensor_count", 0))
         c3.metric("Traffic Counters", mdata.get("counter_count", 0))
 
-        st.markdown(
-            """
-            <span class="legend-pill" style="background:#dc2626;">Red: High PM10 (above EU 50 µg/m³)</span>
-            <span class="legend-pill" style="background:#f59e0b;">Orange: Medium PM10 (above WHO 45 µg/m³)</span>
-            <span class="legend-pill" style="background:#10b981;">Green: Low PM10 (within WHO limit)</span>
-            <span class="legend-pill" style="background:#2563eb;">Blue dot: Traffic counter</span>
-            """,
-            unsafe_allow_html=True,
+        layer_mode = st.radio(
+            "Visible layers",
+            ["Air + Traffic Roads", "Traffic Roads Only", "Air Hazard Only"],
+            horizontal=True,
+            label_visibility="collapsed",
         )
+        show_air = layer_mode != "Traffic Roads Only"
+        show_traffic = layer_mode != "Air Hazard Only"
+
+        if show_air and show_traffic:
+            st.markdown(
+                """
+                <span class="legend-pill" style="background:#dc2626;">Red area / road: High PM10 or Heavy traffic</span>
+                <span class="legend-pill" style="background:#f59e0b;">Orange area / road: Medium PM10 or Moderate traffic</span>
+                <span class="legend-pill" style="background:#16a34a;">Green area / road: Safe PM10 or Light traffic</span>
+                """,
+                unsafe_allow_html=True,
+            )
+        elif show_traffic:
+            st.markdown(
+                """
+                <span class="legend-pill" style="background:#dc2626;">Red road: Heavy traffic (55+ vehicles/hr)</span>
+                <span class="legend-pill" style="background:#f59e0b;">Orange road: Moderate traffic (25 to 54 vehicles/hr)</span>
+                <span class="legend-pill" style="background:#16a34a;">Green road: Light traffic (under 25 vehicles/hr)</span>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                """
+                <span class="legend-pill" style="background:#dc2626;">Red: High PM10 (above EU 50 µg/m³)</span>
+                <span class="legend-pill" style="background:#f59e0b;">Orange: Medium PM10 (above WHO 45 µg/m³)</span>
+                <span class="legend-pill" style="background:#10b981;">Green: Low PM10 (within WHO limit)</span>
+                """,
+                unsafe_allow_html=True,
+            )
 
         col_map, col_guide = st.columns([2.6, 1.4], gap="medium")
         with col_map:
             layers = []
             # 1. District hazard shading (Project NOAH area overlay)
-            if mdata.get("polygons"):
+            if show_air and mdata.get("polygons"):
                 poly_df = pd.DataFrame(mdata["polygons"])
                 layers.append(
                     pdk.Layer(
@@ -260,7 +287,7 @@ with tab_map:
                     )
                 )
             # 2. Wide organic pollution heatmap (yellow -> orange -> red, letting street textures show through)
-            if mdata.get("points"):
+            if show_air and mdata.get("points"):
                 aq_df = pd.DataFrame(mdata["points"])
                 layers.append(
                     pdk.Layer(
@@ -281,7 +308,27 @@ with tab_map:
                         ],
                     )
                 )
-                # 3. Clean flat sensor markers for hover tooltips (no cylinders)
+            # 3. Google Maps style colored traffic road lines from real MOMS street geometries
+            if show_traffic and mdata.get("traffic_paths"):
+                path_df = pd.DataFrame(mdata["traffic_paths"])
+                layers.append(
+                    pdk.Layer(
+                        "PathLayer",
+                        data=path_df,
+                        get_path="path",
+                        get_color="color",
+                        width_scale=1,
+                        width_min_pixels=6,
+                        width_max_pixels=12,
+                        cap_rounded=True,
+                        joint_rounded=True,
+                        pickable=True,
+                        auto_highlight=True,
+                    )
+                )
+            # 4. Clean flat sensor markers for hover tooltips
+            if show_air and mdata.get("points"):
+                aq_df = pd.DataFrame(mdata["points"])
                 layers.append(
                     pdk.Layer(
                         "ScatterplotLayer",
@@ -289,7 +336,7 @@ with tab_map:
                         get_position="[lon, lat]",
                         get_radius=90,
                         radius_min_pixels=6,
-                        radius_max_pixels=12,
+                        radius_max_pixels=11,
                         get_fill_color="color",
                         get_line_color=[255, 255, 255, 240],
                         stroked=True,
@@ -298,18 +345,18 @@ with tab_map:
                         auto_highlight=True,
                     )
                 )
-            if mdata.get("traffic_points"):
+            if show_traffic and mdata.get("traffic_points"):
                 tr_df = pd.DataFrame(mdata["traffic_points"])
                 layers.append(
                     pdk.Layer(
                         "ScatterplotLayer",
                         data=tr_df,
                         get_position="[lon, lat]",
-                        get_radius=85,
-                        radius_min_pixels=6,
-                        radius_max_pixels=11,
-                        get_fill_color=[37, 99, 235, 235],
-                        get_line_color=[255, 255, 255, 240],
+                        get_radius=75,
+                        radius_min_pixels=5,
+                        radius_max_pixels=9,
+                        get_fill_color="color",
+                        get_line_color=[255, 255, 255, 255],
                         stroked=True,
                         line_width_min_pixels=2,
                         pickable=True,

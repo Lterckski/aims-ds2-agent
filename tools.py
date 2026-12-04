@@ -693,6 +693,14 @@ ALL_TOOLS = [
 ]
 
 
+# Nearest Murska Sobota street IDs (from MOMS_STREETS + MOMS_GEO) for each traffic counter
+_COUNTER_STREETS: dict[int, list[tuple[int, str]]] = {
+    5426: [(125, "Vegova ulica"), (77, "Čopova ulica"), (137, "Finžgarjeva ulica"), (89, "Mala nova ulica")],
+    5428: [(92, "Mojstrska ulica"), (100, "Stara ulica"), (70, "Cankarjeva ulica"), (81, "Slomškova ulica")],
+    5427: [(47, "Gorička ulica"), (49, "Ledavska ulica"), (46, "Gederovska ulica"), (48, "Jurčičeva ulica")],
+}
+
+
 def get_map_data(city: str = "murska sobota") -> dict[str, Any]:
     """Return clean 3D map layers built strictly from live DS2 Connector coordinates."""
     city_l = (city or "murska sobota").lower()
@@ -837,31 +845,68 @@ def get_map_data(city: str = "murska sobota") -> dict[str, Any]:
         pass
 
     traffic_points: list[dict[str, Any]] = []
+    traffic_paths: list[dict[str, Any]] = []
+    street_ids_to_fetch = [
+        sid
+        for c in traffic.get("counters", [])
+        for sid, _ in _COUNTER_STREETS.get(int(c["entity_id"]), [])
+    ]
+    if street_ids_to_fetch:
+        _prefetch_moms_geo(street_ids_to_fetch)
+
     for c in traffic.get("counters", []):
         coords = c.get("coordinates")
-        if not coords:
-            continue
         avg_v = c.get("avg_per_interval") or 0
-        traffic_points.append(
-            {
-                "name": f"Traffic Counter #{c['entity_id']} ({c['district']})",
-                "lat": coords["lat"],
-                "lon": coords["lon"],
-                "avg_vehicles": avg_v,
-                "elevation": max(avg_v * 6, 70),
-                "color": [59, 130, 246, 220],  # blue
-                "label": (
-                    f"Traffic Counter #{c['entity_id']} ({c['district']}) | "
-                    f"Avg {avg_v} vehicles per interval (peak {c['peak_count']})"
-                ),
-            }
-        )
+        eid = int(c["entity_id"])
+        if avg_v >= 55:
+            t_color = [220, 38, 38, 240]     # Google Maps red (heavy traffic)
+            t_level = "Heavy traffic"
+        elif avg_v >= 25:
+            t_color = [245, 158, 11, 240]    # Google Maps amber (moderate traffic)
+            t_level = "Moderate traffic"
+        else:
+            t_color = [22, 163, 74, 240]     # Google Maps green (light traffic)
+            t_level = "Light traffic"
+
+        if coords:
+            traffic_points.append(
+                {
+                    "name": f"Traffic Counter #{eid} ({c['district']})",
+                    "lat": coords["lat"],
+                    "lon": coords["lon"],
+                    "avg_vehicles": avg_v,
+                    "elevation": max(avg_v * 6, 70),
+                    "color": t_color,
+                    "label": (
+                        f"Traffic Counter #{eid} ({c['district']}) | "
+                        f"{t_level}: avg {avg_v} vehicles/hr (peak {c['peak_count']})"
+                    ),
+                }
+            )
+
+        for sid, sname in _COUNTER_STREETS.get(eid, []):
+            sgeom = _safe_geo(sid)
+            if not isinstance(sgeom, dict) or not sgeom.get("coordinates"):
+                continue
+            gtype = sgeom.get("type")
+            lines = sgeom["coordinates"] if gtype == "MultiLineString" else [sgeom["coordinates"]]
+            for line in lines:
+                if len(line) >= 2:
+                    traffic_paths.append(
+                        {
+                            "name": sname,
+                            "path": line,
+                            "color": t_color,
+                            "label": f"{sname} (Counter #{eid}) | {t_level}: avg {avg_v} vehicles/hr (peak {c['peak_count']})",
+                        }
+                    )
 
     return {
         "city": "Murska Sobota (Slovenia)",
         "center": {"lat": 46.6625, "lon": 16.1664, "zoom": 12.4},
         "points": aq_points,
         "traffic_points": traffic_points,
+        "traffic_paths": traffic_paths,
         "polygons": polygons,
         "pm10_avg": aq.get("pollutants", {}).get("pm10", {}).get("avg"),
         "sensor_count": len(aq_points),
