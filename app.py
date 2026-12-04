@@ -121,39 +121,97 @@ st.markdown(
     }
 
     /* Tactile hover & press animations on all buttons */
-    .stButton > button {
-        border-radius: 11px !important;
+    .stButton > button, .stFormSubmitButton > button {
+        border-radius: 16px !important;
         border: 1px solid var(--aims-border) !important;
+        padding: 0.55rem 1rem !important;
         font-weight: 500 !important;
         text-align: left !important;
-        transition: transform 160ms var(--aims-ease),
-                    border-color 160ms var(--aims-ease),
-                    background-color 160ms var(--aims-ease),
-                    box-shadow 160ms var(--aims-ease) !important;
+        transition: transform 180ms var(--aims-ease),
+                    border-color 180ms var(--aims-ease),
+                    background-color 180ms var(--aims-ease),
+                    box-shadow 180ms var(--aims-ease) !important;
     }
-    .stButton > button:hover {
+    .stButton > button:hover, .stFormSubmitButton > button:hover {
         transform: translateY(-2px);
-        border-color: rgba(20, 184, 166, 0.65) !important;
-        box-shadow: 0 6px 18px rgba(13, 92, 99, 0.22) !important;
+        border-color: rgba(20, 184, 166, 0.7) !important;
+        background-color: rgba(20, 184, 166, 0.08) !important;
+        box-shadow: 0 8px 22px rgba(13, 92, 99, 0.24) !important;
     }
-    .stButton > button:active {
-        transform: translateY(0px) scale(0.985) !important;
-        box-shadow: 0 2px 6px rgba(13, 92, 99, 0.15) !important;
+    .stButton > button:active, .stFormSubmitButton > button:active {
+        transform: translateY(0px) scale(0.975) !important;
+        box-shadow: 0 2px 6px rgba(13, 92, 99, 0.16) !important;
+    }
+
+    /* Full pill look for compact single line buttons (New conversation, Refresh, Ask) */
+    .stFormSubmitButton > button,
+    [data-testid="stSidebar"] .stButton:first-of-type > button {
+        border-radius: 999px !important;
+        text-align: center !important;
+        font-weight: 600 !important;
+    }
+
+    /* Pill segmented feel for horizontal radio toggles */
+    [data-testid="stRadio"] > div[role="radiogroup"] {
+        gap: 0.4rem;
+    }
+    [data-testid="stRadio"] label[data-baseweb="radio"] {
+        background: var(--aims-surface);
+        border: 1px solid var(--aims-border);
+        border-radius: 999px;
+        padding: 0.3rem 0.8rem;
+        transition: border-color 160ms var(--aims-ease),
+                    background-color 160ms var(--aims-ease),
+                    transform 160ms var(--aims-ease);
+    }
+    [data-testid="stRadio"] label[data-baseweb="radio"]:hover {
+        border-color: rgba(20, 184, 166, 0.55);
+        background: rgba(20, 184, 166, 0.08);
+        transform: translateY(-1px);
+    }
+
+    /* Smooth rounded inputs, selectboxes, expanders, and map canvas */
+    [data-testid="stChatInput"] > div {
+        border-radius: 20px !important;
+        border: 1px solid var(--aims-border) !important;
+        transition: border-color 180ms var(--aims-ease), box-shadow 180ms var(--aims-ease);
+    }
+    [data-testid="stChatInput"] > div:focus-within {
+        border-color: rgba(20, 184, 166, 0.75) !important;
+        box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18) !important;
+    }
+    [data-baseweb="select"] > div {
+        border-radius: 12px !important;
+        transition: border-color 160ms var(--aims-ease) !important;
+    }
+    [data-testid="stExpander"] {
+        border-radius: 14px !important;
+        border: 1px solid var(--aims-border) !important;
+        overflow: hidden;
+    }
+    [data-testid="stDeckGlJsonChart"] {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--aims-border);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
     }
 
     /* Refined Tabs */
     [data-baseweb="tab-list"] {
         gap: 0.5rem;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.65rem;
     }
     [data-baseweb="tab"] {
-        border-radius: 10px 10px 0 0 !important;
-        padding: 0.55rem 1.05rem !important;
+        border-radius: 999px !important;
+        padding: 0.45rem 1.05rem !important;
         font-weight: 600 !important;
-        transition: background-color 180ms var(--aims-ease), color 180ms var(--aims-ease) !important;
+        transition: background-color 180ms var(--aims-ease),
+                    color 180ms var(--aims-ease),
+                    transform 160ms var(--aims-ease) !important;
     }
     [data-baseweb="tab"]:hover {
-        background-color: rgba(20, 184, 166, 0.08) !important;
+        background-color: rgba(20, 184, 166, 0.1) !important;
+        transform: translateY(-1px);
     }
 
     /* Framed KPI metric cards with subtle lift */
@@ -341,7 +399,7 @@ with st.sidebar:
         help="Switch anytime to translate the conversation into English, Slovenian, Romanian, or Greek.",
     )
 
-    if st.button("✨ New conversation", use_container_width=True):
+    if st.button("New conversation", use_container_width=True):
         st.session_state.messages = []
         st.session_state.translation_cache = {}
         if "agent" in st.session_state:
