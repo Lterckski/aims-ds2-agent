@@ -135,7 +135,7 @@ st.markdown(
     <div class="hero-card">
         <p class="hero-title">🌍 A.I.M.S · Air In My Street</p>
         <p class="hero-sub">
-            Plain everyday answers and interactive 3D city maps powered live by DS2 Connector pilot data
+            Plain everyday answers and an interactive live air hazard map powered by DS2 Connector pilot data
             for Murska Sobota (Slovenia) and Cluj Napoca (Romania).
         </p>
     </div>
@@ -143,15 +143,15 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_chat, tab_map = st.tabs(["💬 Ask Air In My Street", "🗺️ Live 3D City Map"])
+tab_chat, tab_map = st.tabs(["💬 Ask Air In My Street", "🗺️ Live Air Hazard Map"])
 
 # ---------- Tab 1: Chat ----------
 with tab_chat:
     if not st.session_state.messages:
         st.info(
             "Ask any question below or pick a starter prompt from the sidebar. "
-            "You can also switch to the **Live 3D City Map** tab to explore air sensors, "
-            "traffic counters, and bike stations in 3D."
+            "You can also switch to the **Live Air Hazard Map** tab to explore shaded districts, "
+            "air sensors, traffic counters, and bike stations."
         )
 
     for msg in st.session_state.messages:
@@ -193,7 +193,7 @@ with tab_chat:
 
         st.session_state.messages.append({"role": "assistant", "content": answer, "meta": meta})
 
-# ---------- Tab 2: Interactive 3D Map ----------
+# ---------- Tab 2: Interactive Hazard Map ----------
 with tab_map:
     col_pick, col_style, col_refresh = st.columns([3, 2, 1])
     with col_pick:
@@ -206,7 +206,7 @@ with tab_map:
     with col_style:
         map_theme = st.radio(
             "Map style",
-            ["Dark 3D", "Light Street Map"],
+            ["Light Street Map", "Dark Map"],
             horizontal=True,
             label_visibility="collapsed",
         )
@@ -222,7 +222,7 @@ with tab_map:
     )
 
     city_key = "cluj" if "Cluj" in map_city else "murska sobota"
-    with st.spinner(f"Loading 3D map layers from DS2 Connector for {map_city}..."):
+    with st.spinner(f"Loading live hazard map from DS2 Connector for {map_city}..."):
         mdata = _cached_map_data(city_key)
 
     if city_key == "murska sobota":
@@ -234,18 +234,18 @@ with tab_map:
 
         st.markdown(
             """
-            <span class="legend-pill" style="background:#ef4444;">Red zone: High PM10 (above EU limit 50 µg/m³)</span>
-            <span class="legend-pill" style="background:#f59e0b;">Amber zone: Medium PM10 (above WHO 45 µg/m³)</span>
-            <span class="legend-pill" style="background:#10b981;">Green zone: Low PM10 (within WHO limit)</span>
-            <span class="legend-pill" style="background:#3b82f6;">Blue column: Traffic counter volume</span>
+            <span class="legend-pill" style="background:#dc2626;">Red: High PM10 (above EU 50 µg/m³)</span>
+            <span class="legend-pill" style="background:#f59e0b;">Orange: Medium PM10 (above WHO 45 µg/m³)</span>
+            <span class="legend-pill" style="background:#10b981;">Green: Low PM10 (within WHO limit)</span>
+            <span class="legend-pill" style="background:#2563eb;">Blue dot: Traffic counter</span>
             """,
             unsafe_allow_html=True,
         )
 
-        col_map, col_guide = st.columns([3.2, 1.3], gap="medium")
+        col_map, col_guide = st.columns([2.6, 1.4], gap="medium")
         with col_map:
             layers = []
-            # 1. District choropleth polygons shaded red / amber / green by live PM10
+            # 1. District hazard shading (Project NOAH area overlay)
             if mdata.get("polygons"):
                 poly_df = pd.DataFrame(mdata["polygons"])
                 layers.append(
@@ -255,36 +255,45 @@ with tab_map:
                         get_polygon="polygon",
                         get_fill_color="fill_color",
                         get_line_color="line_color",
-                        line_width_min_pixels=2,
+                        line_width_min_pixels=1.5,
                         pickable=True,
                     )
                 )
-            # 2. Soft area coverage zones around every sensor (Project NOAH hazard overlay feel)
+            # 2. Smooth organic pollution heatmap (yellow -> orange -> red, like Project NOAH)
             if mdata.get("points"):
                 aq_df = pd.DataFrame(mdata["points"])
+                layers.append(
+                    pdk.Layer(
+                        "HeatmapLayer",
+                        data=aq_df,
+                        get_position="[lon, lat]",
+                        get_weight="weight",
+                        radiusPixels=75,
+                        intensity=1.35,
+                        threshold=0.05,
+                        opacity=0.68,
+                        color_range=[
+                            [254, 240, 138, 120],
+                            [251, 191, 36, 175],
+                            [249, 115, 22, 210],
+                            [239, 68, 68, 230],
+                            [185, 28, 28, 245],
+                        ],
+                    )
+                )
+                # 3. Clean flat sensor markers for hover tooltips (no cylinders)
                 layers.append(
                     pdk.Layer(
                         "ScatterplotLayer",
                         data=aq_df,
                         get_position="[lon, lat]",
-                        get_radius="zone_radius",
-                        get_fill_color="zone_color",
-                        get_line_color="color",
-                        stroked=True,
-                        line_width_min_pixels=1,
-                        pickable=True,
-                    )
-                )
-                # 3. 3D sensor columns rising above each zone
-                layers.append(
-                    pdk.Layer(
-                        "ColumnLayer",
-                        data=aq_df,
-                        get_position="[lon, lat]",
-                        get_elevation="elevation",
-                        elevation_scale=1,
-                        radius=90,
+                        get_radius=90,
+                        radius_min_pixels=6,
+                        radius_max_pixels=12,
                         get_fill_color="color",
+                        get_line_color=[255, 255, 255, 240],
+                        stroked=True,
+                        line_width_min_pixels=2,
                         pickable=True,
                         auto_highlight=True,
                     )
@@ -293,13 +302,16 @@ with tab_map:
                 tr_df = pd.DataFrame(mdata["traffic_points"])
                 layers.append(
                     pdk.Layer(
-                        "ColumnLayer",
+                        "ScatterplotLayer",
                         data=tr_df,
                         get_position="[lon, lat]",
-                        get_elevation="elevation",
-                        elevation_scale=1,
-                        radius=85,
-                        get_fill_color="color",
+                        get_radius=85,
+                        radius_min_pixels=6,
+                        radius_max_pixels=11,
+                        get_fill_color=[37, 99, 235, 235],
+                        get_line_color=[255, 255, 255, 240],
+                        stroked=True,
+                        line_width_min_pixels=2,
                         pickable=True,
                         auto_highlight=True,
                     )
@@ -309,8 +321,8 @@ with tab_map:
                 latitude=mdata["center"]["lat"],
                 longitude=mdata["center"]["lon"],
                 zoom=mdata["center"]["zoom"],
-                pitch=45,
-                bearing=-12,
+                pitch=0,
+                bearing=0,
             )
             st.pydeck_chart(
                 pdk.Deck(
@@ -322,7 +334,7 @@ with tab_map:
                 use_container_width=True,
             )
             st.caption(
-                "Hover over any shaded district, coverage circle, or 3D column for live readings. "
+                "Hover over any shaded district or sensor dot for live readings. "
                 "Data source: DS2 Connector (MOMS Air quality measurements v2, MOMS Traffic count v2, MOMS Get Geo, MOMS City Districts)."
             )
 
@@ -333,7 +345,7 @@ with tab_map:
                 st.markdown(
                     """
                     **What To Do Right Now**
-                    * Limit heavy outdoor exercise inside red shaded districts.
+                    * Limit heavy outdoor exercise inside red shaded areas.
                     * Sensitive groups (children, older adults, asthma) should stay indoors or wear a mask outside.
                     * Keep windows closed during busy traffic hours.
                     * Choose greener areas or quieter hours for cycling.
@@ -367,9 +379,9 @@ with tab_map:
 
         st.markdown(
             """
-            <span class="legend-pill" style="background:#10b981;">Green: 5+ free bikes</span>
-            <span class="legend-pill" style="background:#f59e0b;">Amber: 1 to 4 free bikes</span>
-            <span class="legend-pill" style="background:#ef4444;">Red: No free bikes</span>
+            <span class="legend-pill" style="background:#10b981;">Green dot: 5+ free bikes</span>
+            <span class="legend-pill" style="background:#f59e0b;">Amber dot: 1 to 4 free bikes</span>
+            <span class="legend-pill" style="background:#ef4444;">Red dot: No free bikes</span>
             """,
             unsafe_allow_html=True,
         )
@@ -379,13 +391,16 @@ with tab_map:
             bike_df = pd.DataFrame(mdata["points"])
             layers.append(
                 pdk.Layer(
-                    "ColumnLayer",
+                    "ScatterplotLayer",
                     data=bike_df,
                     get_position="[lon, lat]",
-                    get_elevation="elevation",
-                    elevation_scale=1,
-                    radius=85,
+                    get_radius=120,
+                    radius_min_pixels=7,
+                    radius_max_pixels=15,
                     get_fill_color="color",
+                    get_line_color=[255, 255, 255, 240],
+                    stroked=True,
+                    line_width_min_pixels=2,
                     pickable=True,
                     auto_highlight=True,
                 )
@@ -395,8 +410,8 @@ with tab_map:
             latitude=mdata["center"]["lat"],
             longitude=mdata["center"]["lon"],
             zoom=mdata["center"]["zoom"],
-            pitch=45,
-            bearing=12,
+            pitch=0,
+            bearing=0,
         )
         st.pydeck_chart(
             pdk.Deck(
@@ -408,6 +423,6 @@ with tab_map:
             use_container_width=True,
         )
         st.caption(
-            "Drag to rotate, scroll to zoom, and hover over any 3D column for live free bikes and free docks. "
+            "Hover over any station dot for live free bikes and free docks. "
             "All data comes directly from DS2 Connector datasets (ClujBike Stations, Cluj Airquality History)."
         )
