@@ -227,7 +227,7 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 
 | # | Task | Where | Who | By | Status |
 | --- | --- | --- | --- | --- | --- |
-| 18 | Write the ≤ 4 min demo script: problem, Connector APIs shown, ≥ 3 questions, cross-pilot bonus, disclosure that the skeleton/docs were made before kick-off | Google Doc | Kyle | 9:30 PM | todo |
+| 18 | Write the ≤ 4 min demo script: problem, Connector APIs shown, ≥ 3 questions, cross-pilot bonus, disclosure that the skeleton/docs were made before kick-off | Google Doc | Kyle (Claude) | 9:30 PM | in progress |
 | 19 | Rehearse recording once with Luther sharing screen | Teams | Kyle | 10:45 PM | todo |
 | 20 | Record and narrate the video (Luther drives the app on screen) | Screen recorder | Kyle | 11:40 PM | todo |
 | 21 | Upload the video to Google Drive, set "Anyone with the link", test in a private window | Google Drive | Kyle | 11:50 PM | todo |
