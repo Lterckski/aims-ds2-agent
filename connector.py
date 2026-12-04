@@ -26,16 +26,22 @@ load_dotenv()
 
 # Dataset registry: short name -> (endpoint env var, token env var, cache TTL seconds)
 DATASETS: dict[str, tuple[str, str, int]] = {
-    "moms_aq": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_AQ_TOKEN", 60),
-    "moms_geo": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_GEO_TOKEN", 600),
-    "moms_traffic": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_TRAFFIC_TOKEN", 120),
-    "moms_bikes": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_BIKES_TOKEN", 120),
-    "moms_streets": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_STREETS_TOKEN", 600),
-    "moms_districts": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_DISTRICTS_TOKEN", 600),
-    "moms_settlements": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_SETTLEMENTS_TOKEN", 600),
-    "cluj_aq": ("DS2_CLUJ_ENDPOINT", "DS2_CLUJ_AQ_TOKEN", 300),
-    "cluj_bikes": ("DS2_CLUJ_ENDPOINT", "DS2_CLUJ_BIKES_TOKEN", 60),
+    "moms_aq": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_AQ_TOKEN", 300),
+    "moms_geo": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_GEO_TOKEN", 1800),
+    "moms_traffic": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_TRAFFIC_TOKEN", 300),
+    "moms_bikes": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_BIKES_TOKEN", 300),
+    "moms_streets": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_STREETS_TOKEN", 1800),
+    "moms_districts": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_DISTRICTS_TOKEN", 1800),
+    "moms_settlements": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_SETTLEMENTS_TOKEN", 1800),
+    "cluj_aq": ("DS2_CLUJ_ENDPOINT", "DS2_CLUJ_AQ_TOKEN", 600),
+    "cluj_bikes": ("DS2_CLUJ_ENDPOINT", "DS2_CLUJ_BIKES_TOKEN", 120),
 }
+
+# Reuse TCP/TLS connections across requests for much faster DS2 API calls
+_SESSION = requests.Session()
+_ADAPTER = requests.adapters.HTTPAdapter(pool_connections=16, pool_maxsize=16)
+_SESSION.mount("https://", _ADAPTER)
+_SESSION.mount("http://", _ADAPTER)
 
 # Simple in-memory TTL cache: (dataset, sorted_params_tuple) -> (expires_at, data)
 _CACHE: dict[tuple[str, tuple[tuple[str, str], ...]], tuple[float, Any]] = {}
@@ -84,7 +90,7 @@ def get(
             return cached_data
 
     try:
-        resp = requests.get(
+        resp = _SESSION.get(
             url,
             headers={"Authorization": token},
             params=clean_params or None,

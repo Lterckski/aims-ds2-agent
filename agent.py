@@ -19,8 +19,8 @@ from tools import ALL_TOOLS
 
 load_dotenv()
 
-PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
-BACKUP_MODEL = os.getenv("GEMINI_BACKUP_MODEL", "gemini-3.1-flash-lite")
+PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
+BACKUP_MODEL = os.getenv("GEMINI_BACKUP_MODEL", "gemini-3.5-flash")
 
 SYSTEM_INSTRUCTION = """You are A.I.M.S (Air In My Street), a friendly neighborhood guide built by Team 2 + 1 for the DS2 Hackathon.
 Your job is to turn complex city sensor data from the DS2 Connector into simple, clear, everyday answers that any resident or city officer can understand in seconds.
@@ -67,7 +67,10 @@ class AIMSAgent:
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
         if not api_key or api_key.startswith("your-"):
             raise RuntimeError("GEMINI_API_KEY is missing or still a placeholder in .env.")
-        self.client = genai.Client(api_key=api_key)
+        self.client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=20000),
+        )
         self.model = model
         self._turn_tools: list[str] = []
         self._wrapped_tools = [self._wrap_tool(fn) for fn in ALL_TOOLS]
@@ -92,6 +95,7 @@ class AIMSAgent:
             system_instruction=SYSTEM_INSTRUCTION,
             tools=self._wrapped_tools,
             temperature=0.2,
+            thinking_config=types.ThinkingConfig(thinking_budget=0),
         )
         return self.client.chats.create(model=model, config=config)
 
