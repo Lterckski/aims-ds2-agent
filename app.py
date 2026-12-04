@@ -24,6 +24,9 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+    .stDeployButton, [data-testid="stAppDeployButton"] {
+        display: none;
+    }
     .hero-card {
         background: linear-gradient(135deg, #0d5c63 0%, #147a74 55%, #0f3d4c 100%);
         padding: 1.35rem 1.6rem;
