@@ -159,9 +159,9 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 | File | What it is | Owner | Being changed by |
 | --- | --- | --- | --- |
 | `connector.py` | Talks to the DS2 Connector (9 per-dataset tokens) | Luther | |
-| `tools.py` | The six tools above | Luther | |
-| `agent.py` | Gemini agent that picks and calls tools | Luther | |
-| `app.py` | Streamlit chat page | Luther | |
+| `tools.py` | The six tools above | Luther | Luther (Claude): task 12g |
+| `agent.py` | Gemini agent that picks and calls tools | Luther | Luther (Claude): task 12g |
+| `app.py` | Streamlit chat page | Luther | Luther (Claude): chat code only, task 12f |
 | `requirements.txt` | Python packages | Luther | |
 | `docker/`, `helm/aims/` | Container image + Helm chart (from the DS2 `hackathonmodule` template) | Luther | |
 | `README.md` | Setup steps for humans | Luther | |
@@ -209,6 +209,8 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther (Antigravity) | 11:15 PM | done |
 | 12d | Full page UI language switching (`UI_STRINGS` for EN/SL/RO/EL) + bold tab switcher fix | `app.py`, `HANDOFF.md` | Luther (Claude) | 9:00 PM | done |
 | 12e | Final Docker rebuild (`aims:0.1.0`, `linux/amd64`), `/_stcore/health` check, re export `aims.tar` + `aims-chart.zip` on Luther's Mac. **Do this only after the UI/UX teammate's changes are merged** | `docker/`, `helm/aims/` | Luther | 11:00 PM | todo |
+| 12f | Chat no longer reloads the whole page: only the chat reruns, your question shows at once, answer streams in | `app.py` (chat code only) | Luther (Claude) | 9:30 PM | in progress |
+| 12g | Live-test bug fixes: Cluj free bike total, primary Gemini model 400 error, agent calling old traffic data "recent" | `tools.py`, `agent.py` | Luther (Claude) | 10:00 PM | in progress |
 
 ### Precious: QA + clinic (no code)
 
