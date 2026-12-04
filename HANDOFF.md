@@ -34,8 +34,18 @@ ask a teammate. Do not delete someone else's work to make the conflict go away.
 - **Goal:** a chat agent that answers questions about **air quality, traffic and
   bike-hire stations in Slovenia**, using pilot data from the **DS2 Connector**
   (the organisers' data gateway in their sandbox).
-- **Key times (Manila time, PHT):** kick-off 5:00 PM, **code freeze 11:15 PM**,
-  submit by **12:00 AM**.
+- **Key times (Manila time, PHT = CET + 7h):**
+  - 4:55 PM — Teams meeting opens
+  - 5:00 PM — Kick-off (save sandbox login + hackathon GitHub repo link)
+  - 5:15 PM — Walk-through (sandbox, Connector APIs, CONT, Marketplace, private key process)
+  - 5:45 PM — Build starts
+  - 6:45 PM — Checkpoint 1 (real Connector data flowing)
+  - 9:00–9:20 PM — Clinic (P3 attends with open questions) → Checkpoint 2 (core answers test questions)
+  - 10:30 PM — Checkpoint 3 (stop adding features, drop anything broken)
+  - **11:15 PM — Code freeze** (package chart + record ≤ 4 min video showing ≥ 3 questions)
+  - **12:00 AM — Target submit** (video link + email `edakos@atc.gr` + Marketplace upload + GitHub issue)
+  - **12:30 AM — Hard deadline** & Teams survey
+- **Roles:** P1 = Data & Connector (`connector.py`), P2 = Agent & Gemini (`agent.py`, `app.py`), P3 = Packaging, testing & video (`docker/`, `helm/aims/`, `README.md`).
 
 ### Stack
 
@@ -102,10 +112,18 @@ Write a name next to a file when a person or AI is actively changing it. Clear i
 
 _Update this block whenever something important changes._
 
-- **Last updated:** 4 Dec 2026, before kick-off
-- **Works now:** nothing runs yet. Only the skeleton exists (empty stubs).
-- **Waiting on:** DS2 Connector address and access details from the organisers.
-- **Next step:** fill in `.env`, then build `connector.py` (one working call first).
+- **Last updated:** 4 Dec 2026, 4:54 PM PHT (pre-kickoff)
+- **Branch / commit:** `main` (`14f5717`, clean working tree before this doc update)
+- **Works now:** skeleton only (no agent logic written before kick-off). Local toolchain verified:
+  - Python `3.12.16` in `.venv` (`google-genai 3.7.0`, `streamlit 1.68.0`, `requests 2.34.2`, `python-dotenv 1.2.4`)
+  - `GEMINI_API_KEY` in `.env` tested live with `gemini-3.5-flash` + automatic function calling (passed)
+  - Docker Desktop `29.10.1` running; Helm `v4.3.2` installed
+  - GitHub CLI (`gh`) authenticated as `Lterckski`
+- **Waiting on:**
+  - DS2 Connector URL, API key, and sandbox login (shared at 5:00 PM kick-off)
+  - DS2 CONT example chart & Marketplace upload steps (5:15 PM walk-through)
+  - Container registry login (`ghcr.io` needs `write:packages` scope, or Docker Hub login)
+- **Next step:** at 5:00 PM kick-off, fill in `DS2_CONNECTOR_URL` / `DS2_CONNECTOR_API_KEY` in `.env`, then start Task #2 (`connector.py`) and Task #7/#8 (`agent.py` + `app.py` skeleton).
 
 ---
 
@@ -148,6 +166,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 4:54 PM | Antigravity | Installed Helm v4.3.2, verified Docker 29.10.1 + Python 3.12 `.venv` + `GEMINI_API_KEY` (`gemini-3.5-flash` AFC smoke test), synced timetable & readiness notes into `HANDOFF.md` |
 | 4 Dec, before kick-off | Claude | Added HANDOFF.md, AGENTS.md and CLAUDE.md (docs only, no agent logic) |
 | 4 Dec, ~4:30 PM | Team | Pushed project skeleton (stubs only) |
 
@@ -158,4 +177,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
 
-- (empty)
+- **`google-genai 3.7.0` tool calling:** Use `client.chats.create(model="gemini-3.5-flash", config=...)` + `chat.send_message(...)` for automatic function calling (AFC). Direct AFC on `models.generate_content` emits a deprecation/recommendation warning.
+- **Apple Silicon Docker builds:** Build the container image for `--platform linux/amd64` (e.g. `docker buildx build --platform linux/amd64 ...`) so it runs in the DS2 CONT cluster.
+- **Container registry (`ghcr.io`):** `gh` is logged in as `Lterckski` but lacks the `write:packages` scope. Before pushing to `ghcr.io`, run `gh auth refresh -s write:packages` and `gh auth token | docker login ghcr.io -u Lterckski --password-stdin` (or log in to Docker Hub).
+- **Submission reminders (due 12:30 AM PHT, target 12:00 AM):** video ≤ 4 min showing ≥ 3 questions + Connector APIs + any pre-existing code disclosure; link set to "Anyone with the link"; email to `edakos@atc.gr`; CONT Helm chart uploaded to DS2 Marketplace + screenshot + GitHub issue (`Marketplace Published Agent + <name>`); never commit or paste API keys.
