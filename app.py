@@ -216,7 +216,7 @@ with tab_map:
             st.rerun()
 
     basemap_url = (
-        "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
+        "https://tiles.openfreemap.org/styles/liberty"
         if map_theme == "Light Street Map"
         else "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
     )
@@ -259,7 +259,7 @@ with tab_map:
                         pickable=True,
                     )
                 )
-            # 2. Smooth organic pollution heatmap (yellow -> orange -> red, like Project NOAH)
+            # 2. Wide organic pollution heatmap (yellow -> orange -> red, letting street textures show through)
             if mdata.get("points"):
                 aq_df = pd.DataFrame(mdata["points"])
                 layers.append(
@@ -268,16 +268,16 @@ with tab_map:
                         data=aq_df,
                         get_position="[lon, lat]",
                         get_weight="weight",
-                        radiusPixels=75,
-                        intensity=1.35,
-                        threshold=0.05,
-                        opacity=0.68,
+                        radiusPixels=120,
+                        intensity=1.55,
+                        threshold=0.04,
+                        opacity=0.62,
                         color_range=[
-                            [254, 240, 138, 120],
-                            [251, 191, 36, 175],
-                            [249, 115, 22, 210],
-                            [239, 68, 68, 230],
-                            [185, 28, 28, 245],
+                            [254, 240, 138, 110],
+                            [251, 191, 36, 165],
+                            [249, 115, 22, 200],
+                            [239, 68, 68, 225],
+                            [185, 28, 28, 240],
                         ],
                     )
                 )
@@ -320,9 +320,9 @@ with tab_map:
             view = pdk.ViewState(
                 latitude=mdata["center"]["lat"],
                 longitude=mdata["center"]["lon"],
-                zoom=mdata["center"]["zoom"],
-                pitch=0,
-                bearing=0,
+                zoom=13.4,
+                pitch=42,
+                bearing=-18,
             )
             st.pydeck_chart(
                 pdk.Deck(
@@ -409,9 +409,9 @@ with tab_map:
         view = pdk.ViewState(
             latitude=mdata["center"]["lat"],
             longitude=mdata["center"]["lon"],
-            zoom=mdata["center"]["zoom"],
-            pitch=0,
-            bearing=0,
+            zoom=13.4,
+            pitch=42,
+            bearing=15,
         )
         st.pydeck_chart(
             pdk.Deck(

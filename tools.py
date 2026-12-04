@@ -803,16 +803,16 @@ def get_map_data(city: str = "murska sobota") -> dict[str, Any]:
                 line_color = [148, 163, 184, 180]
                 d_status = "No sensor reading"
             elif d_pm10 > 50:
-                fill_color = [239, 68, 68, 105]    # red area shading (NOAH High)
-                line_color = [220, 38, 38, 220]
+                fill_color = [239, 68, 68, 65]     # translucent red so streets & 3D buildings show through
+                line_color = [220, 38, 38, 210]
                 d_status = f"High: {d_pm10} µg/m³ (above EU limit)"
             elif d_pm10 > 45:
-                fill_color = [245, 158, 11, 95]    # amber area shading (NOAH Medium)
-                line_color = [217, 119, 6, 220]
+                fill_color = [245, 158, 11, 60]
+                line_color = [217, 119, 6, 210]
                 d_status = f"Medium: {d_pm10} µg/m³ (above WHO guideline)"
             else:
-                fill_color = [16, 185, 129, 75]    # green area shading (NOAH Low)
-                line_color = [5, 150, 105, 200]
+                fill_color = [16, 185, 129, 50]
+                line_color = [5, 150, 105, 190]
                 d_status = f"Low: {d_pm10} µg/m³ (within WHO guideline)"
 
             geom = _safe_geo(int(d["id"]))
