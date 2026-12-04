@@ -159,9 +159,9 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 | File | What it is | Owner | Being changed by |
 | --- | --- | --- | --- |
 | `connector.py` | Talks to the DS2 Connector (9 per-dataset tokens) | Luther | |
-| `tools.py` | The six tools above | Luther | Luther (Claude): task 12g |
-| `agent.py` | Gemini agent that picks and calls tools | Luther | Luther (Claude): task 12g |
-| `app.py` | Streamlit chat page | Luther | Luther (Claude): chat code only, task 12f |
+| `tools.py` | The six tools above | Luther | |
+| `agent.py` | Gemini agent that picks and calls tools | Luther | |
+| `app.py` | Streamlit chat page | Luther | |
 | `requirements.txt` | Python packages | Luther | |
 | `docker/`, `helm/aims/` | Container image + Helm chart (from the DS2 `hackathonmodule` template) | Luther | |
 | `README.md` | Setup steps for humans | Luther | |
@@ -209,8 +209,8 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther (Antigravity) | 11:15 PM | done |
 | 12d | Full page UI language switching (`UI_STRINGS` for EN/SL/RO/EL) + bold tab switcher fix | `app.py`, `HANDOFF.md` | Luther (Claude) | 9:00 PM | done |
 | 12e | Final Docker rebuild (`aims:0.1.0`, `linux/amd64`), `/_stcore/health` check, re export `aims.tar` + `aims-chart.zip` on Luther's Mac. **Do this only after the UI/UX teammate's changes are merged** | `docker/`, `helm/aims/` | Luther | 11:00 PM | todo |
-| 12f | Chat no longer reloads the whole page: only the chat reruns, your question shows at once, answer streams in | `app.py` (chat code only) | Luther (Claude) | 9:30 PM | in progress |
-| 12g | Live-test bug fixes: Cluj free bike total, primary Gemini model 400 error, agent calling old traffic data "recent" | `tools.py`, `agent.py` | Luther (Claude) | 10:00 PM | in progress |
+| 12f | Chat no longer reloads the whole page: only the chat reruns, your question shows at once, answer streams in | `app.py` (chat code only) | Luther (Claude) | 9:30 PM | done |
+| 12g | Live-test bug fixes: Cluj free bike total, primary Gemini model 400 error, agent calling old traffic data "recent" | `tools.py`, `agent.py` | Luther (Claude) | 10:00 PM | done |
 
 ### Precious: QA + clinic (no code)
 
@@ -253,6 +253,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 9:35 PM | Claude (for Luther) | Tasks 12f + 12g (branch `fix/chat-streaming-and-live-bugs`): chat no longer reloads the page (main chat and map drawer are `st.fragment`, question shows at once, spinner, answer types out); Cluj free bikes now counted over all 40 stations (was first 25); `gemini-3.5-flash-lite` 400 fixed (`thinking_level="minimal"`), so the primary model answers again; air and traffic tools return `data_age` and the agent says when data is historical. Live tested in EN/SL/RO/EL, main chat + map drawer + quick prompts |
 | 4 Dec, 8:20 PM | Claude (for Luther) | Task 12d: `UI_STRINGS` in `app.py` translates the whole page (hero, tabs, sidebar, quick prompts, starter cards, metrics, legends, Know Your Air, Bike Station Details, chat drawer) into EN/SL/RO/EL; fixed tab switcher CSS for Streamlit 1.5x+ (react aria tabs); map tab now shows a clear warning instead of a crash when the Connector returns nothing. Docker rebuild moved to Task 12e (after UI freeze) |
 | 4 Dec, 7:53 PM | Precious | Tasks #13 & #14 done: wrote 10 QA test questions and ran all 10 on the live app with screenshots (10/10 passed — all 7 DS2 tools, cross-pilot Cluj compare, Slovenian answer, and Ljubljana out-of-scope refusal verified) |
 | 4 Dec, 7:44 PM | Antigravity (for Luther) | Integrated `assets/aims-logo.svg` into `app.py` & `docker/Dockerfile`, built standalone rightmost Chat Drawer + bold DS2 teal segmented tab switcher, verified `linux/amd64` `aims:0.1.0` Docker container (`HEALTHY after 9s: ok`), passed `helm lint`, exported `aims.tar` & `aims-chart.zip`, updated PR #4 and handed off full-page i18n + final rebuild to Claude |
@@ -275,6 +276,8 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
 
+- **Chat is a fragment (Task 12f):** `_chat_panel` and `_render_side_chat` in `app.py` are `@st.fragment`, so sending a question reruns only the chat. Inside them use `st.rerun(scope="fragment")` to refresh just the chat; plain `st.rerun()` reloads the whole page (only for layout changes such as closing the drawer). Answers go through `_answer_live()`. The typing effect replays Gemini's finished answer (tool calling returns it in one piece).
+- **Gemini thinking setting:** keep `ThinkingConfig(thinking_level="minimal")` in `agent.py`. `thinking_budget=0` makes `gemini-3.5-flash-lite` return 400 on every request. `gemini-3.5-flash` is currently out of free quota (429).
 - **UI translations (Task 12d):** every fixed text on the page lives in `UI_STRINGS` near the top of `app.py`, one block per language (`en`, `sl`, `ro`, `el`), and code reads it with `t("key")`. **If you add or change any visible text, add the key to all four blocks** (no hyphens or em dashes). Radios use fixed codes (`moms`/`cluj`, `light`/`dark`, `both`/`traffic`/`air`) with `format_func` for the display text, and the language dropdown has `key="ui_language"`, so switching language never resets the choices. Known limits: switching language jumps back to the first tab (Streamlit rebuilds the tabs when their labels change), and map hover tooltips and AI answers come from `tools.py` / Gemini, not from `UI_STRINGS`. English `SAMPLE_QUESTIONS` are unchanged, so `DEMO_SCRIPT.md` still matches.
 - **Tab switcher CSS:** Streamlit 1.5x and newer draw tabs with `[data-testid="stTab"]` (react aria), not `[data-baseweb="tab"]`. The CSS in `app.py` targets both. `requirements.txt` is not pinned, so the Docker image gets the newest Streamlit: check the page in the container after the rebuild.
 - **Starter cards (for the UI/UX teammate):** on Streamlit 1.68 the four starter card buttons show title and question on one line, cut off with "...". Worth fixing in the redesign.
