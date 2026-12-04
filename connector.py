@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import math
 import os
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -46,6 +48,9 @@ _SESSION.mount("http://", _ADAPTER)
 
 # Simple in-memory TTL cache: (dataset, sorted_params_tuple) -> (expires_at, data)
 _CACHE: dict[tuple[str, tuple[tuple[str, str], ...]], tuple[float, Any]] = {}
+# Remember historical datasets whose recent window is empty so we skip the wasted probe call
+_HISTORICAL_EMPTY_UNTIL: dict[str, float] = {}
+_WARM_STARTED = False
 
 
 class ConnectorError(RuntimeError):
@@ -122,12 +127,16 @@ def _newest_rows(dataset: str, page_size: int, params: dict[str, Any], first: di
     if total <= page_size:
         return list(first.get("items", []))
     last_page = math.ceil(total / page_size)
-    items = list(get(dataset, {**params, "page": last_page, "pageSize": page_size}).get("items", []))
-    # A partly filled last page: top it up with the page before it.
-    if len(items) < page_size and last_page > 1:
-        prev = get(dataset, {**params, "page": last_page - 1, "pageSize": page_size}).get("items", [])
-        items = (list(prev) + items)[-page_size:]
-    return items
+    # If the last page will be partial and a previous page exists, fetch both in parallel.
+    need_prev = (total % page_size != 0) and (last_page > 1)
+    if need_prev:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_prev = pool.submit(get, dataset, {**params, "page": last_page - 1, "pageSize": page_size})
+            f_last = pool.submit(get, dataset, {**params, "page": last_page, "pageSize": page_size})
+            prev = list(f_prev.result().get("items", []))
+            items = list(f_last.result().get("items", []))
+        return (prev + items)[-page_size:]
+    return list(get(dataset, {**params, "page": last_page, "pageSize": page_size}).get("items", []))
 
 
 def get_paginated_latest(
@@ -159,16 +168,20 @@ def get_paginated_latest(
             "source_dataset": dataset,
         }
 
-    # Rounded to the hour so repeat questions hit the cache instead of a new URL every second.
-    since_dt = (datetime.now(timezone.utc) - timedelta(hours=recent_hours)).replace(minute=0, second=0, microsecond=0)
-    since = since_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-    recent = get(dataset, {"fromTime": since, "page": 1, "pageSize": page_size})
-    if int(recent.get("total", 0)) > 0:
-        return {
-            "total": recent.get("total"),
-            "items": _newest_rows(dataset, page_size, {"fromTime": since}, recent),
-            "source_dataset": dataset,
-        }
+    # Skip the recent-window probe for datasets already known to be historical for the next 30 minutes.
+    now = time.monotonic()
+    if now >= _HISTORICAL_EMPTY_UNTIL.get(dataset, 0.0):
+        # Rounded to the hour so repeat questions hit the cache instead of a new URL every second.
+        since_dt = (datetime.now(timezone.utc) - timedelta(hours=recent_hours)).replace(minute=0, second=0, microsecond=0)
+        since = since_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        recent = get(dataset, {"fromTime": since, "page": 1, "pageSize": page_size})
+        if int(recent.get("total", 0)) > 0:
+            return {
+                "total": recent.get("total"),
+                "items": _newest_rows(dataset, page_size, {"fromTime": since}, recent),
+                "source_dataset": dataset,
+            }
+        _HISTORICAL_EMPTY_UNTIL[dataset] = now + 1800
 
     # Nothing in the recent window: page to the end of the whole dataset.
     probe = get(dataset, {"page": 1, "pageSize": page_size})
@@ -252,3 +265,32 @@ def dataset_status() -> dict[str, bool]:
         tok = os.getenv(tok_var, "").strip()
         out[name] = bool(url and tok and not tok.startswith("your-"))
     return out
+
+
+def warm_cache_async() -> None:
+    """Pre-warm commonly queried DS2 datasets in the background so first chat turns are instant."""
+    global _WARM_STARTED
+    if _WARM_STARTED:
+        return
+    _WARM_STARTED = True
+
+    def _run() -> None:
+        tasks = [
+            lambda: get_paginated_latest("moms_aq", limit=150),
+            lambda: get_paginated_latest("moms_traffic", limit=150),
+            lambda: get("moms_bikes"),
+            lambda: get("moms_districts"),
+            lambda: get("moms_settlements"),
+            lambda: get("moms_streets"),
+            lambda: get("cluj_aq"),
+            lambda: get("cluj_bikes"),
+        ]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futs = [pool.submit(fn) for fn in tasks]
+            for f in futs:
+                try:
+                    f.result()
+                except Exception:
+                    pass
+
+    threading.Thread(target=_run, daemon=True).start()

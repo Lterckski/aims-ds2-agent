@@ -1540,6 +1540,10 @@ def _cached_map_data(city_key: str) -> dict:
     return get_map_data(city_key)
 
 
+# Pre-warm core DS2 datasets in a background thread so the very first prompt hits RAM cache.
+connector.warm_cache_async()
+
+
 _TOOL_SVG_RAW = (
     "<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' "
     "stroke='#5eead4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>"
@@ -1616,11 +1620,10 @@ def _ask(prompt: str, language: str) -> tuple[str, list[str], str]:
 
 
 def _typing(text: str):
-    """Yield the answer a few characters at a time so it appears like a chat app typing it out."""
-    # shortcut: Gemini's tool-calling flow returns the full answer at once, so we replay it; true token streaming would need agent.py changes.
-    for i in range(0, len(text), 6):
-        yield text[i : i + 6]
-        time.sleep(0.008)
+    """Yield the answer in crisp chunks so it streams smoothly without blocking clicks."""
+    for i in range(0, len(text), 28):
+        yield text[i : i + 28]
+        time.sleep(0.004)
 
 
 def _answer_live(prompt: str, language: str, box) -> None:
@@ -1714,8 +1717,6 @@ def _render_side_chat(key_prefix: str, language: str) -> None:
         if prompt_to_run:
             drawer_hero.empty()
             _answer_live(prompt_to_run, language, chat_box)
-            if pending_q:
-                st.rerun(scope="app")
 
 
 if "messages" not in st.session_state:
@@ -1735,6 +1736,11 @@ if "translation_cache" not in st.session_state:
 
 if "map_chat_open" not in st.session_state:
     st.session_state.map_chat_open = False
+
+def _queue_sidebar_prompt(prompt_text: str) -> None:
+    st.session_state.pending_prompt = prompt_text
+    st.session_state.pending_from_sidebar = True
+
 
 # ---------- Sidebar ----------
 with st.sidebar:
@@ -1770,9 +1776,13 @@ with st.sidebar:
     st.divider()
     st.markdown(f"#### {t('quick_prompts')}")
     for idx, q in enumerate(t("samples")):
-        if st.button(q, key=f"sample_{idx}", use_container_width=True):
-            st.session_state.pending_prompt = q
-            st.session_state.pending_from_sidebar = True
+        st.button(
+            q,
+            key=f"sample_{idx}",
+            on_click=_queue_sidebar_prompt,
+            args=(q,),
+            use_container_width=True,
+        )
 
     st.divider()
     status = connector.dataset_status()
@@ -1886,6 +1896,10 @@ with tab_chat:
 
 # ---------- Tab 2: Interactive Hazard Map ----------
 with tab_map:
+    # Render the fixed right-edge drawer before the heavy PyDeck map so clicked Quick Prompts appear instantly.
+    if st.session_state.map_chat_open:
+        _render_side_chat("map_sidebar", language)
+
     map_main_col = st.container()
 
     with map_main_col:
@@ -2227,6 +2241,3 @@ with tab_map:
                     )
                 else:
                     st.info(t("click_station"))
-
-    if st.session_state.map_chat_open:
-        _render_side_chat("map_sidebar", language)

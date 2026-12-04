@@ -151,9 +151,13 @@ def list_places(city: str = "all") -> dict[str, Any]:
     result: dict[str, Any] = {"source": "DS2 Connector APIs"}
 
     if any(k in city_l for k in ("all", "sloven", "murska", "sobota", "moms")):
-        districts = connector.get("moms_districts") or []
-        settlements = connector.get("moms_settlements") or []
-        streets = connector.get("moms_streets") or []
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            f_d = pool.submit(connector.get, "moms_districts")
+            f_s = pool.submit(connector.get, "moms_settlements")
+            f_st = pool.submit(connector.get, "moms_streets")
+            districts = f_d.result() or []
+            settlements = f_s.result() or []
+            streets = f_st.result() or []
 
         by_settlement: dict[str, int] = defaultdict(int)
         sample_streets: list[str] = []
@@ -612,11 +616,18 @@ def plan_clean_commute(city: str = "murska sobota") -> dict[str, Any]:
 
     Combines air quality, traffic counts, and bike-sharing availability.
     """
-    aq = get_air_quality(city=city, limit=150)
-    bikes = find_bike_stations(city=city)
-
     city_l = (city or "murska sobota").lower()
-    if any(k in city_l for k in ("cluj", "roman")):
+    is_cluj = any(k in city_l for k in ("cluj", "roman"))
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_aq = pool.submit(get_air_quality, city=city, limit=150)
+        f_bikes = pool.submit(find_bike_stations, city=city)
+        f_traffic = None if is_cluj else pool.submit(get_traffic, limit=150)
+        aq = f_aq.result()
+        bikes = f_bikes.result()
+        traffic = f_traffic.result() if f_traffic else None
+
+    if is_cluj:
         pm10_latest = aq.get("pollutants", {}).get("pm10", {}).get("latest")
         active_with_bikes = [s for s in bikes.get("stations", []) if s.get("active") and (s.get("free_bikes") or 0) > 0]
         rec = (
@@ -632,7 +643,6 @@ def plan_clean_commute(city: str = "murska sobota") -> dict[str, Any]:
             "recommendation": rec,
         }
 
-    traffic = get_traffic(limit=150)
     pm10_avg = aq.get("pollutants", {}).get("pm10", {}).get("avg")
     no2_avg = aq.get("pollutants", {}).get("no2", {}).get("avg")
     quietest = traffic.get("quietest_hour")
@@ -669,10 +679,15 @@ def compare_pilots() -> dict[str, Any]:
     Normalizes both pilots' air quality (PM10) and bike-sharing datasets into a
     single comparable summary for the DS2 cross-pilot bonus.
     """
-    si_aq = get_air_quality("murska sobota", limit=150)
-    ro_aq = get_air_quality("cluj", limit=150)
-    si_bikes = find_bike_stations("murska sobota")
-    ro_bikes = find_bike_stations("cluj")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_si_aq = pool.submit(get_air_quality, "murska sobota", 150)
+        f_ro_aq = pool.submit(get_air_quality, "cluj", 150)
+        f_si_bikes = pool.submit(find_bike_stations, "murska sobota")
+        f_ro_bikes = pool.submit(find_bike_stations, "cluj")
+        si_aq = f_si_aq.result()
+        ro_aq = f_ro_aq.result()
+        si_bikes = f_si_bikes.result()
+        ro_bikes = f_ro_bikes.result()
 
     ro_total_free_bikes = ro_bikes["total_free_bikes_all_stations"]
     ro_total_slots = ro_bikes["total_slots_all_stations"]
