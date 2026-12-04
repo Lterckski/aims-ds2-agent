@@ -272,7 +272,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
 
-- **Demo script (Task #18):** `DEMO_SCRIPT.md` clicks the app's sidebar **Quick Demo Questions** buttons by their exact text. **If anyone edits `SAMPLE_QUESTIONS` in `app.py`, update `DEMO_SCRIPT.md` too.** Traffic data stops at 2 Nov 2026, so the script never says traffic is "live".
+- **Demo script (Task #18):** `DEMO_SCRIPT.md` clicks the app's sidebar **Try asking** buttons by their exact text. **If anyone edits `SAMPLE_QUESTIONS` in `app.py`, update `DEMO_SCRIPT.md` too.** Traffic data stops at 2 Nov 2026, so the script never says traffic is "live".
 - **Live DS2 dataset facts (verified 4 Dec, 6:10 PM):**
   - `moms_geo` takes `?id=<entity_id>` and returns GeoJSON (`Point` for sensors/counters, `MultiPolygon` for districts `5410`–`5414`). `tools.py` prefetches them in parallel (`ThreadPoolExecutor`) and maps sensors to districts via ray-casting.
   - `moms_aq` has 246,322 rows (`2019-01-01` .. `2026-12-04T10:00:23Z`, live today); `pm1`/`pm25` have high null rates while `pm10`/`no2`/`o3` are populated.
