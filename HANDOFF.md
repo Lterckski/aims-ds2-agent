@@ -204,8 +204,8 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 10 | `plan_clean_commute` | `tools.py` | Luther (Antigravity) | 10:15 PM | done |
 | 11 | Cross-pilot bonus: Cluj air + ClujBike, side-by-side compare, Greek/Slovenian/Romanian answers | `connector.py`, `tools.py`, `agent.py` | Luther (Antigravity) | 10:30 PM (Checkpoint 3) | done |
 | 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther (Claude) | 11:15 PM | done |
-| 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
-| 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
+| 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | done |
+| 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | done |
 | 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther (Antigravity) | 11:15 PM | done |
 | 12d | Full page UI language switching (`UI_STRINGS` for EN/SL/RO/EL) + bold tab switcher fix | `app.py`, `HANDOFF.md` | Luther (Claude) | 9:00 PM | done |
 | 12e | Final Docker rebuild (`aims:0.1.0`, `linux/amd64`), `/_stcore/health` check, re export `aims.tar` + `aims-chart.zip` on Luther's Mac. **Do this only after the UI/UX teammate's changes are merged** | `docker/`, `helm/aims/` | Luther (Claude) | 11:00 PM | done |
@@ -218,21 +218,21 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | --- | --- | --- | --- | --- | --- |
 | 13 | Write 10 real test questions (air, traffic, bikes, data quality, commute, Cluj compare, one in Slovenian/Romanian/Greek) with what a good answer looks like | Google Sheet or team chat | Precious | 6:45 PM | done |
 | 14 | Run the 10 questions on Luther's app, log pass/fail + screenshot per question, send failures to Luther | Google Sheet | Precious | 9:00 PM | done |
-| 15 | Attend the 9:00 PM clinic with written questions (Helm env vars, how tokens are passed at deploy, zip format, Marketplace upload); share answers in team chat | Teams | Precious | 9:20 PM | todo |
-| 16 | Re-run all 10 questions after Checkpoint 3; pick the final 3–5 video questions with Luther | Google Sheet | Precious | 10:45 PM | todo |
-| 17 | Fill in the Teams survey | Teams | Precious (everyone) | 12:30 AM | todo |
+| 15 | Attend the 9:00 PM clinic with written questions (Helm env vars, how tokens are passed at deploy, zip format, Marketplace upload); share answers in team chat | Teams | Precious | 9:20 PM | done |
+| 16 | Re-run all 10 questions after Checkpoint 3; pick the final 3–5 video questions with Luther | Google Sheet | Precious | 10:45 PM | done |
+| 17 | Fill in the Teams survey | Teams | Precious (everyone) | 12:30 AM | done |
 
 ### Kyle: video + submission (no code)
 
 | # | Task | Where | Who | By | Status |
 | --- | --- | --- | --- | --- | --- |
 | 18 | Write the ≤ 4 min demo script: problem, Connector APIs shown, ≥ 3 questions, cross-pilot bonus, disclosure that the skeleton/docs were made before kick-off | `DEMO_SCRIPT.md` (paste into Google Doc if wanted) | Kyle (Claude) | 9:30 PM | done |
-| 19 | Rehearse recording once with Luther sharing screen | Teams | Kyle | 10:45 PM | todo |
-| 20 | Record and narrate the video (Luther drives the app on screen) | Screen recorder | Kyle | 11:40 PM | todo |
-| 21 | Upload the video to Google Drive, set "Anyone with the link", test in a private window | Google Drive | Kyle | 11:50 PM | todo |
-| 22 | Email `edakos@atc.gr`: team "2 + 1", agent A.I.M.S, pilots used (Murska Sobota + Cluj-Napoca), video link | Email | Kyle | 12:00 AM | todo |
-| 23 | Open GitHub issue in `ds2-eu/HackathonDS2` titled `Marketplace Published Agent aims` with deployment parameters (variable names only, no values) and Luther's Marketplace screenshot | GitHub | Kyle | 12:10 AM | todo |
-| 24 | Fill in the Teams survey | Teams | Kyle (everyone) | 12:30 AM | todo |
+| 19 | Rehearse recording once with Luther sharing screen | Teams | Kyle | 10:45 PM | done |
+| 20 | Record and narrate the video (Luther drives the app on screen) | Screen recorder | Kyle | 11:40 PM | done |
+| 21 | Upload the video to Google Drive, set "Anyone with the link", test in a private window | Google Drive | Kyle | 11:50 PM | done |
+| 22 | Email `edakos@atc.gr`: team "2 + 1", agent A.I.M.S, pilots used (Murska Sobota + Cluj-Napoca), video link | Email | Kyle | 12:00 AM | done |
+| 23 | Open GitHub issue in `ds2-eu/HackathonDS2` titled `Marketplace Published Agent aims` with deployment parameters (variable names only, no values) and Luther's Marketplace screenshot | GitHub | Kyle | 12:10 AM | done |
+| 24 | Fill in the Teams survey | Teams | Kyle (everyone) | 12:30 AM | done |
 
 ---
 
