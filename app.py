@@ -7,6 +7,7 @@ Run locally with:
 from __future__ import annotations
 
 import base64
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -679,6 +680,9 @@ st.markdown(
         animation: aimsFadeUp 280ms var(--aims-ease) both;
     }
 
+    /* Keep the page fully visible while an answer is being fetched (no "reload" fade) */
+    [data-stale="true"] { opacity: 1 !important; transition: none !important; }
+
     /* Respect reduced motion preferences */
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
@@ -1176,20 +1180,34 @@ def _render_legend(labels: list[str], colors: list[str]) -> None:
     st.markdown(pills, unsafe_allow_html=True)
 
 
-def _submit_question(prompt: str, language: str) -> None:
-    """Send a question to A.I.M.S and store both user and assistant messages in shared state."""
+def _ask(prompt: str, language: str) -> tuple[str, list[str], str]:
+    """Ask A.I.M.S one question. Returns (answer, tools_used, model_used); errors become a friendly answer."""
+    try:
+        result = _get_agent().ask(prompt, language=language)
+        return result["text"], result["tools_used"], result["model"]
+    except Exception as exc:
+        return f"{t('error_reach')} `{exc}`", [], ""
+
+
+def _typing(text: str):
+    """Yield the answer a few characters at a time so it appears like a chat app typing it out."""
+    # shortcut: Gemini's tool-calling flow returns the full answer at once, so we replay it; true token streaming would need agent.py changes.
+    for i in range(0, len(text), 6):
+        yield text[i : i + 6]
+        time.sleep(0.008)
+
+
+def _answer_live(prompt: str, language: str, box) -> None:
+    """Show the question at once, then a thinking spinner, then type the answer out. Saves both to the chat history."""
     st.session_state.messages.append({"role": "user", "content": prompt, "original_content": prompt})
-    with st.spinner(t("checking")):
-        try:
-            agent = _get_agent()
-            result = agent.ask(prompt, language=language)
-            answer = result["text"]
-            tools_used = result["tools_used"]
-            model_used = result["model"]
-        except Exception as exc:
-            answer = f"{t('error_reach')} `{exc}`"
-            tools_used = []
-            model_used = ""
+    with box:
+        with st.chat_message("user", avatar=USER_AVATAR):
+            st.markdown(prompt)
+        with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+            with st.spinner(t("checking")):
+                answer, tools_used, model_used = _ask(prompt, language)
+            st.write_stream(_typing(answer))
+            _render_tool_badges(tools_used, model_used)
     st.session_state.messages.append(
         {
             "role": "assistant",
@@ -1212,6 +1230,7 @@ def _logo_img(size: int = 34, radius: int = 10) -> str:
     )
 
 
+@st.fragment
 def _render_side_chat(key_prefix: str, language: str) -> None:
     """Dedicated rightmost chat drawer styled cleanly beside the map."""
     hdr_left, hdr_right = st.columns([4, 1], vertical_alignment="center")
@@ -1227,8 +1246,9 @@ def _render_side_chat(key_prefix: str, language: str) -> None:
 
     chat_box = st.container(height=470, border=True)
     with chat_box:
+        drawer_hero = st.empty()
         if not st.session_state.messages:
-            st.markdown(
+            drawer_hero.markdown(
                 f"""
                 <div class="drawer-hero">
                     <div style="margin-bottom:0.85rem;">{_logo_img(size=72, radius=999)}</div>
@@ -1257,8 +1277,8 @@ def _render_side_chat(key_prefix: str, language: str) -> None:
         with c_btn:
             sent = st.form_submit_button(t("send"), use_container_width=True)
         if sent and q.strip():
-            _submit_question(q.strip(), language)
-            st.rerun()
+            drawer_hero.empty()
+            _answer_live(q.strip(), language, chat_box)
     st.caption(t("drawer_caption"))
 
 
@@ -1368,31 +1388,40 @@ st.markdown(
 tab_chat, tab_map = st.tabs([f":material/forum: {t('tab_chat')}", f":material/map: {t('tab_map')}"])
 
 # ---------- Tab 1: Chat ----------
-with tab_chat:
-    if not st.session_state.messages:
-        st.markdown(
-            f"""
-            <div class="welcome-box">
-                <h4 style="margin:0 0 0.35rem 0;">{t("welcome_title")}</h4>
-                <p style="margin:0; opacity:0.82; font-size:0.92rem;">
-                    {t("welcome_body").format(map=t("map_tab_name"))}
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        r1c1, r1c2 = st.columns(2, gap="small")
-        r2c1, r2c2 = st.columns(2, gap="small")
-        grid_cols = [r1c1, r1c2, r2c1, r2c2]
-        for idx, (col, (icon, title, q_text)) in enumerate(
-            zip(grid_cols, zip(STARTER_ICONS, t("starter_titles"), t("samples")))
-        ):
-            with col:
-                if st.button(f"{icon}  {title}\n\n{q_text}", key=f"starter_card_{idx}", use_container_width=True):
-                    st.session_state.pending_prompt = q_text
-                    st.rerun()
-
+# A fragment reruns only itself, so asking a question no longer reloads the whole page (map, tabs, sidebar).
+@st.fragment
+def _chat_panel(language: str) -> None:
+    welcome_box = st.container()
     chat_messages_box = st.container()
+
+    user_input = st.chat_input(t("chat_placeholder"))
+    prompt = user_input or st.session_state.pending_prompt
+    st.session_state.pending_prompt = None
+
+    if not st.session_state.messages and not prompt:
+        with welcome_box:
+            st.markdown(
+                f"""
+                <div class="welcome-box">
+                    <h4 style="margin:0 0 0.35rem 0;">{t("welcome_title")}</h4>
+                    <p style="margin:0; opacity:0.82; font-size:0.92rem;">
+                        {t("welcome_body").format(map=t("map_tab_name"))}
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            r1c1, r1c2 = st.columns(2, gap="small")
+            r2c1, r2c2 = st.columns(2, gap="small")
+            grid_cols = [r1c1, r1c2, r2c1, r2c2]
+            for idx, (col, (icon, title, q_text)) in enumerate(
+                zip(grid_cols, zip(STARTER_ICONS, t("starter_titles"), t("samples")))
+            ):
+                with col:
+                    if st.button(f"{icon}  {title}\n\n{q_text}", key=f"starter_card_{idx}", use_container_width=True):
+                        st.session_state.pending_prompt = q_text
+                        st.rerun(scope="fragment")
+
     with chat_messages_box:
         for msg in st.session_state.messages:
             avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else USER_AVATAR
@@ -1401,42 +1430,12 @@ with tab_chat:
                 if msg["role"] == "assistant":
                     _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
 
-    user_input = st.chat_input(t("chat_placeholder"))
-    prompt = user_input or st.session_state.pending_prompt
-    if st.session_state.pending_prompt:
-        st.session_state.pending_prompt = None
-
     if prompt:
-        st.session_state.messages.append({"role": "user", "content": prompt, "original_content": prompt})
-        with chat_messages_box:
-            with st.chat_message("user", avatar=USER_AVATAR):
-                st.markdown(prompt)
+        _answer_live(prompt, language, chat_messages_box)
 
-            with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
-                with st.spinner(t("checking")):
-                    try:
-                        agent = _get_agent()
-                        result = agent.ask(prompt, language=language)
-                        answer = result["text"]
-                        tools_used = result["tools_used"]
-                        model_used = result["model"]
-                    except Exception as exc:
-                        answer = f"{t('error_reach')} `{exc}`"
-                        tools_used = []
-                        model_used = ""
 
-                st.markdown(answer)
-                _render_tool_badges(tools_used, model_used)
-
-        st.session_state.messages.append(
-            {
-                "role": "assistant",
-                "content": answer,
-                "original_content": answer,
-                "tools_used": tools_used,
-                "model_used": model_used,
-            }
-        )
+with tab_chat:
+    _chat_panel(language)
 
 # ---------- Tab 2: Interactive Hazard Map ----------
 with tab_map:
