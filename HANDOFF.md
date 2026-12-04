@@ -42,14 +42,14 @@ ask a teammate. Do not delete someone else's work to make the conflict go away.
    ```bash
    cp .env.example .env             # Windows: copy .env.example .env
    ```
-   Paste `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) and, once shared at kick-off, `DS2_CONNECTOR_URL` and `DS2_CONNECTOR_API_KEY`.
+   Paste `GEMINI_API_KEY` (from https://aistudio.google.com/apikey), the two pilot endpoints and the 9 per-dataset tokens (`DS2_MOMS_*`, `DS2_CLUJ_*`). Each token comes from DS2 Portal → Dash → Local Catalog → Consumer → My Acquired Assets → Data Offer → Request Access → Use Saved Agreement → Transfer with Saved Agreement → Fetch Data → "API Access Details". Only Luther needs the tokens; Precious and Kyle test through Luther's running app.
 4. **Role-specific tools:**
-   - **P1 (Data):** `curl` (built-in) or Postman.
-   - **P2 (Agent):** Test your Gemini key:
+   - **Luther (core build):** `curl` or Postman, Docker Desktop, Helm. Test the Gemini key:
      ```bash
      python -c "from dotenv import load_dotenv; from google import genai; load_dotenv(); print(genai.Client().models.generate_content(model='gemini-3.5-flash', contents='Say ok').text)"
      ```
-   - **P3 (Packaging):** Install Docker Desktop and Helm (`brew install helm` on macOS), verify `docker --version && helm version`, and sign in to Docker Hub (or `ghcr.io`).
+   - **Precious (QA + clinic):** a browser and the team Google Sheet. No local setup needed.
+   - **Kyle (video + submission):** a screen recorder (macOS: Cmd+Shift+5; Windows: Xbox Game Bar, Win+G), Google Drive, a GitHub account.
 
 ---
 
@@ -66,12 +66,16 @@ ask a teammate. Do not delete someone else's work to make the conflict go away.
   - 5:15 PM — Walk-through (sandbox, Connector APIs, CONT, Marketplace, private key process)
   - 5:45 PM — Build starts
   - 6:45 PM — Checkpoint 1 (real Connector data flowing)
-  - 9:00–9:20 PM — Clinic (P3 attends with open questions) → Checkpoint 2 (core answers test questions)
+  - 9:00–9:20 PM — Clinic (Precious attends with open questions) → Checkpoint 2 (core answers test questions)
   - 10:30 PM — Checkpoint 3 (stop adding features, drop anything broken)
   - **11:15 PM — Code freeze** (package chart + record ≤ 4 min video showing ≥ 3 questions)
   - **12:00 AM — Target submit** (video link + email `edakos@atc.gr` + Marketplace upload + GitHub issue)
   - **12:30 AM — Hard deadline** & Teams survey
-- **Roles:** P1 = Data & Connector (`connector.py`), P2 = Agent & Gemini (`agent.py`, `app.py`), P3 = Packaging, testing & video (`docker/`, `helm/aims/`, `README.md`).
+- **Team "2 + 1" and roles:**
+  - **Luther = core build.** Owns every code and packaging file: `connector.py`, `tools.py`, `agent.py`, `app.py`, `requirements.txt`, `docker/`, `helm/aims/`, plus the Marketplace upload (`.zip` chart + `.tar` image). The AI helpers (Claude, Antigravity) work on Luther's tasks under his name.
+  - **Precious = QA + clinic.** Writes and runs the 10 real test questions, attends the 9:00 PM clinic, picks the final video questions with Luther. No code.
+  - **Kyle = video + submission.** Writes the demo script, records and narrates the ≤ 4 min video, uploads it, sends the email to `edakos@atc.gr`, opens the Marketplace GitHub issue. No code.
+  - Everyone fills in the Teams survey at 12:30 AM.
 - **Judging rubric:** Usefulness **40%** + Demo video (≤ 4 min) **40%** + Technical quality (3+ questions) **20%** + **+15 bonus** (+5 Marketplace chart upload, +10 works when deployed after the event — one shot, no second upload). **Cross-pilot bonus:** compare Slovenia (Murska Sobota) + Romania (Cluj-Napoca) side-by-side **or** answer the same question in **Greek, Slovenian, and Romanian**. DARC is optional & unscored.
 - **Official DS2 Docs:** https://ds2-eu.github.io/documentation (IDT Architecture, Connector Guide, CONT).
 
@@ -84,6 +88,22 @@ ask a teammate. Do not delete someone else's work to make the conflict go away.
   - Bikes: `bike-hire-docking-stations`
 - **Romania (City Scape — Cluj-Napoca, cross-pilot bonus):**
   - `clujbike-stations` (live), `cluj-airquality-history` (PM10 history) *(also available: `ctp-cluj-live-vehicle-positions`, `cluj-parking`)*
+
+### The 9 datasets we acquired in the DS2 Portal, and their `.env` names
+
+Every call is `GET <endpoint>` with header `Authorization: <per-dataset token>` (no `Bearer` prefix). Paginated datasets take `page`, `pageSize`, `fromTime`, `toTime` (ISO 8601, e.g. `2026-12-01T00:00:00Z`) and may wrap rows in `items` with `page`, `pageSize`, `total`. Never fetch a whole dataset in one go.
+
+| Pilot | Dataset (Portal name) | Token variable |
+| --- | --- | --- |
+| Slovenia, base URL `DS2_MOMS_ENDPOINT` = `https://ds2dataplane.ds2b.murska-sobota.si/api/public` | MOMS Air quality measurements v2 | `DS2_MOMS_AQ_TOKEN` |
+| | MOMS Get Geo | `DS2_MOMS_GEO_TOKEN` |
+| | MOMS Traffic count v2 | `DS2_MOMS_TRAFFIC_TOKEN` |
+| | MOMS Bike hire docking stations | `DS2_MOMS_BIKES_TOKEN` |
+| | MOMS Streets | `DS2_MOMS_STREETS_TOKEN` |
+| | MOMS City Districts | `DS2_MOMS_DISTRICTS_TOKEN` |
+| | MOMS Settlements | `DS2_MOMS_SETTLEMENTS_TOKEN` |
+| Romania, base URL `DS2_CLUJ_ENDPOINT` = `https://ds2dataplane.idt.transilvaniait.ro/api/public` | Cluj Airquality History | `DS2_CLUJ_AQ_TOKEN` |
+| | ClujBike Stations | `DS2_CLUJ_BIKES_TOKEN` |
 
 ### Stack
 
@@ -132,17 +152,21 @@ ask a teammate. Do not delete someone else's work to make the conflict go away.
 
 ### File owners
 
-Write a name next to a file when a person or AI is actively changing it. Clear it when done.
+Luther owns every code and packaging file. When an AI helper (Claude or Antigravity) is
+actively changing a file for Luther, write e.g. `Luther (Claude)` in the last column, and
+clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 
-| File | What it is | Being changed by |
-| --- | --- | --- |
-| `connector.py` | Talks to the DS2 Connector | |
-| `tools.py` | The six tools above | |
-| `agent.py` | Gemini agent that picks and calls tools | |
-| `app.py` | Streamlit chat page | |
-| `requirements.txt` | Python packages | |
-| `docker/`, `helm/aims/` | Packaging | |
-| `README.md` | Setup steps for humans | |
+| File | What it is | Owner | Being changed by |
+| --- | --- | --- | --- |
+| `connector.py` | Talks to the DS2 Connector (9 per-dataset tokens) | Luther | |
+| `tools.py` | The six tools above | Luther | |
+| `agent.py` | Gemini agent that picks and calls tools | Luther | |
+| `app.py` | Streamlit chat page | Luther | |
+| `requirements.txt` | Python packages | Luther | |
+| `docker/`, `helm/aims/` | Container image + Helm chart (from the DS2 `hackathonmodule` template) | Luther | |
+| `README.md` | Setup steps for humans | Luther | |
+| `HANDOFF.md` | This file. Precious and Kyle may tick their own rows in section 5 | Everyone | |
+| Google Sheet (Tasks, Submission tabs) | Team checklist | Everyone ticks own rows | |
 
 ---
 
@@ -150,39 +174,61 @@ Write a name next to a file when a person or AI is actively changing it. Clear i
 
 _Update this block whenever something important changes._
 
-- **Last updated:** 4 Dec 2026, 4:54 PM PHT (pre-kickoff)
-- **Branch / commit:** `main` (`14f5717`, clean working tree before this doc update)
-- **Works now:** skeleton only (no agent logic written before kick-off). Local toolchain verified:
-  - Python `3.12.16` in `.venv` (`google-genai 3.7.0`, `streamlit 1.68.0`, `requests 2.34.2`, `python-dotenv 1.2.4`)
-  - `GEMINI_API_KEY` in `.env` tested live with `gemini-3.5-flash` + automatic function calling (passed)
-  - Docker Desktop `29.10.1` running (signed in to Docker Hub); Helm `v4.3.2` installed
-  - GitHub CLI (`gh`) authenticated as `Lterckski`
-- **Waiting on:**
-  - DS2 Connector URL, API key, and sandbox login (shared at 5:00 PM kick-off)
-  - DS2 CONT example chart & Marketplace upload steps (5:15 PM walk-through)
-- **Next step:** at 5:00 PM kick-off, fill in `DS2_CONNECTOR_URL` / `DS2_CONNECTOR_API_KEY` in `.env`, then start Task #2 (`connector.py`) and Task #7/#8 (`agent.py` + `app.py` skeleton).
+- **Last updated:** 4 Dec 2026, 6:00 PM PHT (build phase, planning done)
+- **Branch / commit:** `main`
+- **Works now:** skeleton only (no agent logic yet). All 9 datasets acquired in the DS2 Portal; endpoints and per-dataset tokens are in Luther's local `.env`. Local toolchain verified (Python 3.12 `.venv`, `google-genai 3.7.0`, `streamlit 1.68.0`, Docker 29.10.1, Helm v4.3.2, `gh` as `Lterckski`).
+- **Waiting on:** Luther's go-ahead to start writing code.
+- **Next step:** Luther starts Task #2 (`connector.py`, one real call per dataset), then #7/#8. Precious starts Task #13 (10 test questions), Kyle starts Task #18 (demo script).
 
 ---
 
 ## 5. Task board
 
 Status values: `todo`, `in progress`, `done`, `blocked`.
-"Who" is a teammate's name or `Claude` / `Antigravity`.
+"Who" is a teammate's name; AI helpers work under Luther's name, e.g. `Luther (Claude)`.
+"By" is the target time (PHT).
 
-| # | Task | Files | Who | Status |
-| --- | --- | --- | --- | --- |
-| 1 | Get Connector details, fill in `.env` locally | `.env` (not committed) | | todo |
-| 2 | `connector.py`: one working call to the DS2 Connector | `connector.py` | | todo |
-| 3 | `list_places` | `tools.py` | | todo |
-| 4 | `get_air_quality` | `tools.py` | | todo |
-| 5 | `get_traffic` | `tools.py` | | todo |
-| 6 | `find_bike_stations` | `tools.py` | | todo |
-| 7 | `agent.py`: Gemini with tool calling | `agent.py` | | todo |
-| 8 | `app.py`: Streamlit chat page | `app.py` | | todo |
-| 9 | `check_data_quality` | `tools.py` | | todo |
-| 10 | `plan_clean_commute` | `tools.py` | | todo |
-| 11 | Dockerfile and Helm chart | `docker/`, `helm/aims/` | | todo |
-| 12 | README update, demo video, submission | `README.md` | | todo |
+### Luther: core build (all code and packaging)
+
+| # | Task | Files | Who | By | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Acquire all 9 datasets, put endpoints + tokens in `.env` locally | `.env` (not committed) | Luther | 5:45 PM | done |
+| 2 | `connector.py`: one `get(dataset, params)` helper, per-dataset token, pagination, short timeouts | `connector.py` | Luther | 6:45 PM (Checkpoint 1) | todo |
+| 3 | `list_places` (districts, settlements, streets) | `tools.py` | Luther | 7:30 PM | todo |
+| 4 | `get_air_quality` (+ EU/WHO limits table) | `tools.py` | Luther | 7:30 PM | todo |
+| 5 | `get_traffic` | `tools.py` | Luther | 8:00 PM | todo |
+| 6 | `find_bike_stations` | `tools.py` | Luther | 8:00 PM | todo |
+| 7 | `agent.py`: Gemini with tool calling (`client.chats.create`) | `agent.py` | Luther | 7:30 PM | todo |
+| 8 | `app.py`: Streamlit chat page | `app.py` | Luther | 7:30 PM | todo |
+| 9 | `check_data_quality` | `tools.py` | Luther | 9:30 PM | todo |
+| 10 | `plan_clean_commute` | `tools.py` | Luther | 10:15 PM | todo |
+| 11 | Cross-pilot bonus: Cluj air + ClujBike, side-by-side compare, Greek/Slovenian/Romanian answers | `connector.py`, `tools.py`, `agent.py` | Luther | 10:30 PM (Checkpoint 3) | todo |
+| 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther | 11:15 PM | todo |
+| 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
+| 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
+| 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther | 11:15 PM | todo |
+
+### Precious: QA + clinic (no code)
+
+| # | Task | Where | Who | By | Status |
+| --- | --- | --- | --- | --- | --- |
+| 13 | Write 10 real test questions (air, traffic, bikes, data quality, commute, Cluj compare, one in Slovenian/Romanian/Greek) with what a good answer looks like | Google Sheet or team chat | Precious | 6:45 PM | todo |
+| 14 | Run the 10 questions on Luther's app, log pass/fail + screenshot per question, send failures to Luther | Google Sheet | Precious | 9:00 PM | todo |
+| 15 | Attend the 9:00 PM clinic with written questions (Helm env vars, how tokens are passed at deploy, zip format, Marketplace upload); share answers in team chat | Teams | Precious | 9:20 PM | todo |
+| 16 | Re-run all 10 questions after Checkpoint 3; pick the final 3–5 video questions with Luther | Google Sheet | Precious | 10:45 PM | todo |
+| 17 | Fill in the Teams survey | Teams | Precious (everyone) | 12:30 AM | todo |
+
+### Kyle: video + submission (no code)
+
+| # | Task | Where | Who | By | Status |
+| --- | --- | --- | --- | --- | --- |
+| 18 | Write the ≤ 4 min demo script: problem, Connector APIs shown, ≥ 3 questions, cross-pilot bonus, disclosure that the skeleton/docs were made before kick-off | Google Doc | Kyle | 9:30 PM | todo |
+| 19 | Rehearse recording once with Luther sharing screen | Teams | Kyle | 10:45 PM | todo |
+| 20 | Record and narrate the video (Luther drives the app on screen) | Screen recorder | Kyle | 11:40 PM | todo |
+| 21 | Upload the video to Google Drive, set "Anyone with the link", test in a private window | Google Drive | Kyle | 11:50 PM | todo |
+| 22 | Email `edakos@atc.gr`: team "2 + 1", agent A.I.M.S, pilots used (Murska Sobota + Cluj-Napoca), video link | Email | Kyle | 12:00 AM | todo |
+| 23 | Open GitHub issue in `ds2-eu/HackathonDS2` titled `Marketplace Published Agent aims` with deployment parameters (variable names only, no values) and Luther's Marketplace screenshot | GitHub | Kyle | 12:10 AM | todo |
+| 24 | Fill in the Teams survey | Teams | Kyle (everyone) | 12:30 AM | todo |
 
 ---
 
@@ -203,6 +249,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 6:00 PM | Claude (for Luther) | Planning only: split tasks across Luther (core build), Precious (QA + clinic), Kyle (video + submission); task board, file owners, 9-dataset `.env` names; `.env.example` placeholders for the 9 tokens |
 | 4 Dec, 5:16 PM | Antigravity | Added official DS2 dataset IDs (incl. `moms-air-qualkity-measurements` typo), judging rubric, Eclipse EDC per-dataset token note, and cross-pilot bonus (Greek/Slovenian/Romanian) to `HANDOFF.md` |
 | 4 Dec, 4:58 PM | Antigravity | Added first-time teammate setup instructions to `HANDOFF.md` and noted Docker Hub sign-in |
 | 4 Dec, 4:54 PM | Antigravity | Installed Helm v4.3.2, verified Docker 29.10.1 + Python 3.12 `.venv` + `GEMINI_API_KEY` (`gemini-3.5-flash` AFC smoke test), synced timetable & readiness notes into `HANDOFF.md` |
@@ -216,6 +263,8 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
 
+- **Organisers' guide (`ds2-eu/HackathonDS2`), key facts for packaging:** start from `chart/hackathonmodule/`, rename with `./updatechart.sh aims` (lowercase only; `app.name` becomes the Kubernetes namespace). In the HelmRelease set `values.app.port` to Streamlit's port (`8501`), `values.image.name`/`tag` to a real tag (not `latest`), keep `values.service.port: 8080`. Env vars go in `values.yaml` under the component key's `config:` block, but **only variable names / non-secret values**: the uploaded chart is deployed exactly as uploaded. Deployed URL will be `https://aims.hackathon.ds2.icelab.cloud`. Marketplace zip holds the chart folder's contents (not the folder itself); image via `docker save -o aims.tar <image>:<tag>` with the same name and tag as `values.yaml`. Upload as an on-premise asset at https://marketplacefrontend.central.ds2.icelab.cloud/. Tokens for the deployed agent go to the mentors privately (the guide says email them with the video); the GitHub issue is public, so list names only. The guide's zip command (`zip -r myagent/*`) looks incomplete: confirm at the clinic.
+- **Team split (decided 4 Dec, 6:00 PM):** Luther does all code and packaging with the AI helpers. Precious and Kyle have no code tasks, so AI helpers should never assign them code or ask them to edit code files.
 - **Eclipse EDC & per-dataset tokens:** All contracts/negotiations are pre-completed in the sandbox; our agent starts at Step 7 (HTTP pull via Connector APIs). **Every dataset has its own endpoint and access token**, so `connector.py` must support per-dataset tokens rather than a single global key.
 - **Free-tier LLM token budget:** Always filter, aggregate, and slice Connector responses in Python inside `tools.py` before returning them to Gemini — never dump raw JSON arrays into the LLM context.
 - **`google-genai 3.7.0` tool calling:** Use `client.chats.create(model="gemini-3.5-flash", config=...)` + `chat.send_message(...)` for automatic function calling (AFC). Direct AFC on `models.generate_content` emits a deprecation/recommendation warning.
