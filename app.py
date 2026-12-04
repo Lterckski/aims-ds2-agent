@@ -18,8 +18,16 @@ from agent import AIMSAgent
 from tools import get_map_data
 
 LOGO_PATH = Path(__file__).parent / "assets" / "aims-logo.svg"
-LOGO_B64 = base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii") if LOGO_PATH.exists() else ""
+LOGO_DARK_PATH = Path(__file__).parent / "assets" / "aims-logo-dark.svg"
+LOGO_RAW = LOGO_PATH.read_text(encoding="utf-8") if LOGO_PATH.exists() else ""
+LOGO_B64 = base64.b64encode(LOGO_RAW.encode("utf-8")).decode("ascii") if LOGO_RAW else ""
 LOGO_DATA_URI = f"data:image/svg+xml;base64,{LOGO_B64}" if LOGO_B64 else ""
+# Dark surface logo variant: crisp off white leg (#F8FAFC) on dark obsidian glass
+LOGO_DARK_RAW = LOGO_DARK_PATH.read_text(encoding="utf-8") if LOGO_DARK_PATH.exists() else LOGO_RAW.replace("#0F172A", "#F8FAFC")
+LOGO_DARK_B64 = base64.b64encode(LOGO_DARK_RAW.encode("utf-8")).decode("ascii") if LOGO_DARK_RAW else ""
+LOGO_DARK_DATA_URI = f"data:image/svg+xml;base64,{LOGO_DARK_B64}" if LOGO_DARK_B64 else ""
+ASSISTANT_AVATAR = str(LOGO_DARK_PATH) if LOGO_DARK_PATH.exists() else (str(LOGO_PATH) if LOGO_PATH.exists() else None)
+USER_AVATAR = ":material/person:"
 
 st.set_page_config(
     page_title="A.I.M.S | Air In My Street",
@@ -36,126 +44,359 @@ st.markdown(
 
     :root {
         --aims-ease: cubic-bezier(0.22, 1, 0.36, 1);
-        --aims-teal: #14b8a6;
-        --aims-teal-deep: #0d5c63;
-        --aims-border: rgba(148, 163, 184, 0.18);
-        --aims-surface: rgba(255, 255, 255, 0.03);
+        --aims-accent: #14b8a6;
+        --aims-accent-deep: #0d9488;
+        --aims-accent-soft: rgba(20, 184, 166, 0.12);
+        --aims-border: rgba(255, 255, 255, 0.09);
+        --aims-border-hover: rgba(20, 184, 166, 0.45);
+        --aims-surface: rgba(255, 255, 255, 0.035);
+        --aims-surface-card: rgba(16, 20, 25, 0.72);
+        --aims-surface-elevated: rgba(20, 25, 31, 0.86);
+        --aims-text: #f3f6f8;
+        --aims-text-muted: #94a3b8;
+        --aims-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     html, body, [class*="css"] {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    h1, h2, h3, h4, .hero-title {
-        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
-        letter-spacing: -0.02em;
+    /* Matte obsidian canvas with a restrained ambient teal horizon glow */
+    .stApp {
+        background:
+            radial-gradient(ellipse 62% 34% at 54% 100%, rgba(20, 184, 166, 0.17) 0%, rgba(14, 165, 233, 0.06) 44%, transparent 74%),
+            radial-gradient(ellipse 42% 28% at 88% 12%, rgba(20, 184, 166, 0.07) 0%, transparent 65%),
+            #080a0d !important;
+        background-attachment: fixed !important;
+        color: var(--aims-text) !important;
     }
 
-    /* Hide Streamlit default chrome clutter */
+    /* Minimal dark glass sidebar (neutral obsidian, not blue) */
+    [data-testid="stSidebar"] {
+        background: rgba(10, 13, 17, 0.90) !important;
+        backdrop-filter: blur(20px) !important;
+        -webkit-backdrop-filter: blur(20px) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+        color: var(--aims-text) !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] p {
+        color: #dce4ea;
+    }
+    [data-testid="stSidebar"] hr {
+        border-color: rgba(255, 255, 255, 0.07) !important;
+    }
+
+    h1, h2, h3, h4, .hero-title {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+        letter-spacing: -0.025em;
+        color: #f8fafc !important;
+    }
+
+    /* Hide Streamlit default chrome clutter and keep top header transparent so hero card is never clipped */
     .stDeployButton, [data-testid="stAppDeployButton"], #MainMenu {
         display: none !important;
     }
-
-    .block-container {
-        padding-top: 2.2rem !important;
+    [data-testid="stHeader"] {
+        background: transparent !important;
     }
 
-    /* Smooth entrance keyframes */
+    .block-container {
+        padding-top: 3.4rem !important;
+        padding-bottom: 2.5rem !important;
+    }
+
+    /* Smooth entrance & live pulse keyframes */
     @keyframes aimsFadeUp {
         from {
             opacity: 0;
-            transform: translateY(10px);
+            transform: translateY(8px);
         }
         to {
             opacity: 1;
             transform: translateY(0);
         }
     }
+    @keyframes aimsPulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.45; }
+    }
 
-    /* Tab content & chat message page/turn transitions */
+    /* Tab content & chat message transitions */
     [data-baseweb="tab-panel"] {
-        animation: aimsFadeUp 320ms var(--aims-ease) both;
+        animation: aimsFadeUp 280ms var(--aims-ease) both;
     }
 
     [data-testid="stChatMessage"] {
-        animation: aimsFadeUp 280ms var(--aims-ease) both;
+        animation: aimsFadeUp 260ms var(--aims-ease) both;
         border: 1px solid var(--aims-border);
         border-radius: 14px;
-        padding: 0.9rem 1.15rem !important;
-        margin-bottom: 0.75rem;
-        background: var(--aims-surface);
-        transition: border-color 180ms var(--aims-ease), box-shadow 180ms var(--aims-ease);
+        padding: 1.05rem 1.25rem 1.3rem 1.25rem !important;
+        margin-bottom: 0.85rem;
+        background: var(--aims-surface-card) !important;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow: var(--aims-glass-highlight);
+        color: var(--aims-text) !important;
+        overflow: visible !important;
+        transition: border-color 180ms var(--aims-ease);
     }
     [data-testid="stChatMessage"]:hover {
-        border-color: rgba(20, 184, 166, 0.35);
+        border-color: rgba(255, 255, 255, 0.16);
+    }
+    [data-testid="stChatMessageContent"] {
+        padding-bottom: 0.2rem !important;
+        overflow: visible !important;
+    }
+    [data-testid="stChatMessageAvatarUser"],
+    [data-testid="stChatMessageAvatarAssistant"],
+    [data-testid="stChatMessageAvatarCustom"] {
+        background: rgba(255, 255, 255, 0.06) !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        border-radius: 10px !important;
+        color: #2dd4bf !important;
+        padding: 4px !important;
+    }
+    [data-testid="stChatMessageAvatarCustom"]:has([data-testid="stIconMaterial"]),
+    [data-testid="stChatMessageAvatarUser"] {
+        background: rgba(20, 184, 166, 0.14) !important;
+        border-color: rgba(20, 184, 166, 0.36) !important;
+        color: #2dd4bf !important;
+    }
+    [data-testid="stChatMessageAvatarCustom"] [data-testid="stIconMaterial"],
+    [data-testid="stChatMessageAvatarUser"] [data-testid="stIconMaterial"] {
+        color: #2dd4bf !important;
     }
 
-    /* Hero header card */
+    /* Clean breathing room between inline Material icons and label text (tabs & starter cards) */
+    [data-testid="stTab"] p [data-testid="stIconMaterial"],
+    [data-baseweb="tab"] p [data-testid="stIconMaterial"],
+    [class*="st-key-starter_card_"] p [data-testid="stIconMaterial"] {
+        margin-right: 0.45rem !important;
+        vertical-align: -0.14em !important;
+    }
+    [class*="st-key-starter_card_"] p:first-child [data-testid="stIconMaterial"] {
+        color: #2dd4bf !important;
+    }
+
+    /* Quiet premium glass header (no heavy color gradient wash) */
     .hero-card {
-        background: linear-gradient(135deg, #0b4f56 0%, #116d6e 52%, #0d3645 100%);
-        padding: 1.4rem 1.75rem;
+        position: relative;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse 46% 120% at 96% 50%, rgba(20, 184, 166, 0.12) 0%, transparent 72%),
+            rgba(16, 20, 26, 0.74);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        padding: 1.35rem 1.7rem;
         border-radius: 18px;
-        color: #ffffff;
-        margin-bottom: 1.15rem;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
-        animation: aimsFadeUp 320ms var(--aims-ease) both;
+        color: #f8fafc;
+        margin-bottom: 1.2rem;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: var(--aims-glass-highlight), 0 12px 32px rgba(0, 0, 0, 0.34);
+        animation: aimsFadeUp 300ms var(--aims-ease) both;
+    }
+    .hero-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-bottom: 0.65rem;
     }
     .hero-badge {
-        display: inline-block;
-        font-size: 0.72rem;
-        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.7rem;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
-        padding: 0.22rem 0.6rem;
+        letter-spacing: 0.09em;
+        padding: 0.22rem 0.65rem;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.14);
-        color: #ccfbf1;
-        margin-bottom: 0.5rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        color: #cbd5e1;
+    }
+    .hero-live-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.24rem 0.72rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        color: #dce4ea;
+    }
+    .live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #10b981;
+        box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+        animation: aimsPulse 2.4s ease-in-out infinite;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+    .status-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.82rem;
+        color: #cbd5e1;
+        padding: 0.22rem 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .status-dot-off {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.45);
+        display: inline-block;
+        flex-shrink: 0;
     }
     .hero-title {
-        font-size: 1.75rem;
-        font-weight: 800;
-        margin: 0 0 0.28rem 0;
+        font-size: 1.65rem;
+        font-weight: 700;
+        margin: 0 0 0.25rem 0;
         line-height: 1.15;
     }
     .hero-sub {
-        font-size: 0.96rem;
-        color: rgba(255, 255, 255, 0.88);
+        font-size: 0.92rem;
+        color: var(--aims-text-muted);
         margin: 0;
-        max-width: 780px;
-        line-height: 1.45;
+        max-width: 740px;
+        line-height: 1.5;
     }
 
-    /* Tactile hover & press animations on all buttons */
+    /* Minimal neutral glass buttons with surgical teal accent on hover */
     .stButton > button, .stFormSubmitButton > button {
-        border-radius: 16px !important;
+        border-radius: 10px !important;
         border: 1px solid var(--aims-border) !important;
-        padding: 0.55rem 1rem !important;
+        background: var(--aims-surface) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        box-shadow: var(--aims-glass-highlight) !important;
+        color: #e2e8f0 !important;
+        padding: 0.55rem 0.95rem !important;
         font-weight: 500 !important;
         text-align: left !important;
-        transition: transform 180ms var(--aims-ease),
-                    border-color 180ms var(--aims-ease),
-                    background-color 180ms var(--aims-ease),
-                    box-shadow 180ms var(--aims-ease) !important;
+        transition: transform 160ms var(--aims-ease),
+                    border-color 160ms var(--aims-ease),
+                    background-color 160ms var(--aims-ease),
+                    box-shadow 160ms var(--aims-ease) !important;
     }
     .stButton > button:hover, .stFormSubmitButton > button:hover {
-        transform: translateY(-2px);
-        border-color: rgba(20, 184, 166, 0.7) !important;
-        background-color: rgba(20, 184, 166, 0.08) !important;
-        box-shadow: 0 8px 22px rgba(13, 92, 99, 0.24) !important;
+        transform: translateY(-1px);
+        border-color: var(--aims-border-hover) !important;
+        background: rgba(255, 255, 255, 0.065) !important;
+        box-shadow: var(--aims-glass-highlight), 0 6px 20px rgba(0, 0, 0, 0.28) !important;
     }
     .stButton > button:active, .stFormSubmitButton > button:active {
-        transform: translateY(0px) scale(0.975) !important;
-        box-shadow: 0 2px 6px rgba(13, 92, 99, 0.16) !important;
+        transform: translateY(0px) scale(0.98) !important;
     }
 
-    /* Full pill look for compact single line buttons (New conversation, Refresh, Ask) */
-    .stFormSubmitButton > button,
-    [data-testid="stSidebar"] .stButton:first-of-type > button {
+    /* Compact centered pill buttons (New conversation, Refresh, Ask A.I.M.S, drawer SEND) */
+    [class*="st-key-new_conversation"] button,
+    [class*="st-key-refresh_map"] button,
+    [class*="st-key-toggle_map_chat"] button,
+    .stFormSubmitButton > button {
         border-radius: 999px !important;
         text-align: center !important;
+        justify-content: center !important;
         font-weight: 600 !important;
+    }
+    .stFormSubmitButton > button {
+        background: var(--aims-accent-deep) !important;
+        color: #ffffff !important;
+        border-color: transparent !important;
+    }
+    .stFormSubmitButton > button:hover {
+        background: var(--aims-accent) !important;
+        box-shadow: 0 4px 16px rgba(20, 184, 166, 0.34) !important;
+    }
+
+    /* Sidebar Quick Prompts: understated left aligned glass list items */
+    [class*="st-key-sample_"] button {
+        border-radius: 10px !important;
+        padding: 0.56rem 0.85rem !important;
+        height: auto !important;
+        min-height: 38px !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        background: rgba(255, 255, 255, 0.025) !important;
+        border-color: rgba(255, 255, 255, 0.07) !important;
+    }
+    [class*="st-key-sample_"] button > div,
+    [class*="st-key-sample_"] button [data-testid="stMarkdownContainer"] {
+        width: 100% !important;
+        text-align: left !important;
+    }
+    [class*="st-key-sample_"] button p {
+        text-align: left !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
+        font-size: 0.83rem !important;
+        line-height: 1.4 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        color: #cbd5e1 !important;
+    }
+    [class*="st-key-sample_"] button:hover p {
+        color: #f8fafc !important;
+    }
+
+    /* Four welcome starter cards: clean neutral glass cards like LIX */
+    [class*="st-key-starter_card_"] button {
+        border-radius: 14px !important;
+        padding: 1.05rem 1.2rem !important;
+        height: auto !important;
+        min-height: 98px !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        background: var(--aims-surface-card) !important;
+        border: 1px solid var(--aims-border) !important;
+        backdrop-filter: blur(16px) !important;
+        -webkit-backdrop-filter: blur(16px) !important;
+        box-shadow: var(--aims-glass-highlight), 0 6px 20px rgba(0, 0, 0, 0.22) !important;
+        margin-bottom: 0.4rem !important;
+    }
+    [class*="st-key-starter_card_"] button > div,
+    [class*="st-key-starter_card_"] button [data-testid="stMarkdownContainer"] {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+        gap: 0.34rem !important;
+        width: 100% !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
+    }
+    [class*="st-key-starter_card_"] button p {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
+        text-align: left !important;
+        margin: 0 !important;
+        line-height: 1.44 !important;
+        width: 100% !important;
+    }
+    [class*="st-key-starter_card_"] button p:first-child {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+        font-size: 0.95rem !important;
+        font-weight: 600 !important;
+        letter-spacing: -0.01em !important;
+        color: #f8fafc !important;
+    }
+    [class*="st-key-starter_card_"] button p:last-child {
+        font-size: 0.83rem !important;
+        font-weight: 400 !important;
+        color: var(--aims-text-muted) !important;
     }
 
     /* Pill segmented feel for horizontal radio toggles */
@@ -164,61 +405,132 @@ st.markdown(
     }
     [data-testid="stRadio"] label[data-baseweb="radio"] {
         background: var(--aims-surface);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         border: 1px solid var(--aims-border);
         border-radius: 999px;
-        padding: 0.3rem 0.8rem;
+        padding: 0.3rem 0.82rem;
+        color: #dce4ea !important;
         transition: border-color 160ms var(--aims-ease),
-                    background-color 160ms var(--aims-ease),
-                    transform 160ms var(--aims-ease);
+                    background-color 160ms var(--aims-ease);
     }
     [data-testid="stRadio"] label[data-baseweb="radio"]:hover {
-        border-color: rgba(20, 184, 166, 0.55);
-        background: rgba(20, 184, 166, 0.08);
-        transform: translateY(-1px);
+        border-color: var(--aims-border-hover);
+        background: rgba(255, 255, 255, 0.06);
     }
 
-    /* Smooth rounded inputs, selectboxes, expanders, and map canvas */
+    /* Cohesive obsidian glass inputs, selectboxes, popovers, expanders, and map canvas */
     [data-testid="stChatInput"] > div {
-        border-radius: 20px !important;
-        border: 1px solid var(--aims-border) !important;
+        border-radius: 16px !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        background: var(--aims-surface-elevated) !important;
+        backdrop-filter: blur(18px) !important;
+        -webkit-backdrop-filter: blur(18px) !important;
+        box-shadow: var(--aims-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.34) !important;
         transition: border-color 180ms var(--aims-ease), box-shadow 180ms var(--aims-ease);
     }
-    [data-testid="stChatInput"] > div:focus-within {
-        border-color: rgba(20, 184, 166, 0.75) !important;
-        box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18) !important;
+    [data-testid="stChatInput"] textarea {
+        color: #f8fafc !important;
     }
-    [data-baseweb="select"] > div {
-        border-radius: 12px !important;
+    [data-testid="stChatInput"] textarea::placeholder {
+        color: #64748b !important;
+    }
+    [data-testid="stChatInput"] > div:focus-within {
+        border-color: rgba(20, 184, 166, 0.65) !important;
+        box-shadow:
+            var(--aims-glass-highlight),
+            0 0 0 3px rgba(20, 184, 166, 0.16),
+            0 10px 30px rgba(0, 0, 0, 0.36) !important;
+    }
+    [data-testid="stChatInputSubmitButton"] {
+        background: var(--aims-accent-deep) !important;
+        color: #ffffff !important;
+        border-radius: 10px !important;
+        border: none !important;
+        transition: background-color 150ms var(--aims-ease), transform 150ms var(--aims-ease) !important;
+    }
+    [data-testid="stChatInputSubmitButton"]:hover {
+        background: var(--aims-accent) !important;
+        transform: scale(1.04);
+    }
+
+    /* Fix Streamlit selectbox & dropdown menu so they match the obsidian glass UI seamlessly */
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div > div,
+    [data-testid="stTextInput"] > div > div {
+        background-color: rgba(255, 255, 255, 0.04) !important;
+        color: #f1f5f9 !important;
+    }
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+        border-radius: 10px !important;
+        border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        box-shadow: var(--aims-glass-highlight) !important;
         transition: border-color 160ms var(--aims-ease) !important;
     }
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {
+        border-color: var(--aims-border-hover) !important;
+    }
+    [data-testid="stSelectbox"] svg {
+        fill: #94a3b8 !important;
+    }
+    [data-baseweb="popover"],
+    [data-baseweb="popover"] > div,
+    [data-baseweb="menu"],
+    ul[role="listbox"] {
+        background-color: #11151b !important;
+        border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        border-radius: 10px !important;
+        color: #e2e8f0 !important;
+    }
+    ul[role="listbox"] li[role="option"] {
+        background-color: transparent !important;
+        color: #cbd5e1 !important;
+    }
+    ul[role="listbox"] li[role="option"]:hover,
+    ul[role="listbox"] li[role="option"][aria-selected="true"] {
+        background-color: rgba(20, 184, 166, 0.16) !important;
+        color: #ffffff !important;
+    }
+
     [data-testid="stExpander"] {
-        border-radius: 14px !important;
+        border-radius: 12px !important;
         border: 1px solid var(--aims-border) !important;
+        background: rgba(255, 255, 255, 0.025) !important;
+        backdrop-filter: blur(12px) !important;
         overflow: hidden;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-radius: 14px !important;
+        border-color: var(--aims-border) !important;
+        background: var(--aims-surface-card) !important;
+        backdrop-filter: blur(14px) !important;
     }
     [data-testid="stDeckGlJsonChart"] {
         border-radius: 16px;
         overflow: hidden;
         border: 1px solid var(--aims-border);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
     }
 
-    /* Bold segmented pill switcher for the two main views (Chat vs Live Map).
+    /* Clean segmented pill switcher for Chat vs Live Map (solid teal accent, no loud gradient).
        Two sets of selectors: [data-testid="stTab"] is Streamlit 1.5x and newer (react aria tabs),
-       [data-baseweb="tab"] is older Streamlit. Colors work on both light and dark themes. */
+       [data-baseweb="tab"] is older Streamlit. */
     [data-testid="stTabs"] [role="tablist"],
     [data-baseweb="tab-list"] {
         display: inline-flex !important;
         width: fit-content !important;
         max-width: 100% !important;
         align-self: flex-start !important;
-        gap: 0.4rem !important;
-        padding: 0.4rem !important;
-        background: rgba(13, 92, 99, 0.10) !important;
-        border: 1px solid rgba(20, 184, 166, 0.45) !important;
+        gap: 0.25rem !important;
+        padding: 0.28rem !important;
+        background: rgba(16, 20, 26, 0.80) !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.09) !important;
         border-radius: 999px !important;
-        box-shadow: 0 6px 18px rgba(13, 92, 99, 0.18) !important;
-        margin-bottom: 1rem !important;
+        box-shadow: var(--aims-glass-highlight) !important;
+        margin-bottom: 1.15rem !important;
     }
     [data-testid="stTabs"] [role="tablist"]::after,
     [data-testid="stTabs"] .react-aria-SelectionIndicator,
@@ -229,53 +541,63 @@ st.markdown(
     [data-testid="stTab"],
     [data-baseweb="tab"] {
         border-radius: 999px !important;
-        padding: 0.6rem 1.4rem !important;
-        border: 1px solid transparent !important;
+        padding: 0.48rem 1.2rem !important;
+        border: none !important;
+        outline: none !important;
         background: transparent !important;
-        color: inherit !important;
-        opacity: 0.85;
+        color: #94a3b8 !important;
         cursor: pointer;
-        transition: background-color 180ms var(--aims-ease),
-                    color 180ms var(--aims-ease),
-                    opacity 180ms var(--aims-ease),
-                    transform 160ms var(--aims-ease),
-                    box-shadow 180ms var(--aims-ease) !important;
+        transition: background-color 160ms var(--aims-ease),
+                    color 160ms var(--aims-ease) !important;
     }
     [data-testid="stTab"] p,
     [data-baseweb="tab"] p {
-        font-size: 1rem !important;
-        font-weight: 800 !important;
+        font-size: 0.9rem !important;
+        font-weight: 600 !important;
         font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
         color: inherit !important;
         margin: 0 !important;
     }
     [data-testid="stTab"]:hover,
     [data-baseweb="tab"]:hover {
-        background-color: rgba(20, 184, 166, 0.16) !important;
-        opacity: 1;
-        transform: translateY(-1px);
+        background-color: rgba(255, 255, 255, 0.06) !important;
+        color: #f1f5f9 !important;
+    }
+    [data-testid="stTab"]:focus,
+    [data-testid="stTab"]:focus-visible,
+    [data-baseweb="tab"]:focus,
+    [data-baseweb="tab"]:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
     }
     [data-testid="stTab"][aria-selected="true"],
     [data-baseweb="tab"][aria-selected="true"] {
-        background: linear-gradient(135deg, #0d5c63 0%, #14b8a6 100%) !important;
+        background: var(--aims-accent-deep) !important;
         color: #ffffff !important;
-        opacity: 1;
-        border-color: rgba(255, 255, 255, 0.22) !important;
-        box-shadow: 0 4px 14px rgba(20, 184, 166, 0.40) !important;
+        border: none !important;
+        box-shadow: 0 2px 12px rgba(20, 184, 166, 0.30) !important;
     }
 
-    /* Framed KPI metric cards with subtle lift */
+    /* Framed neutral glass KPI metric cards */
     [data-testid="stMetric"] {
-        background: var(--aims-surface);
+        background: var(--aims-surface-card);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         border: 1px solid var(--aims-border);
         border-radius: 14px;
-        padding: 0.85rem 1.05rem;
-        animation: aimsFadeUp 300ms var(--aims-ease) both;
-        transition: transform 180ms var(--aims-ease), border-color 180ms var(--aims-ease);
+        padding: 0.9rem 1.1rem;
+        box-shadow: var(--aims-glass-highlight);
+        animation: aimsFadeUp 280ms var(--aims-ease) both;
+        transition: border-color 160ms var(--aims-ease);
+    }
+    [data-testid="stMetricValue"] {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.02em;
+        color: #f8fafc !important;
     }
     [data-testid="stMetric"]:hover {
-        transform: translateY(-2px);
-        border-color: rgba(20, 184, 166, 0.45);
+        border-color: var(--aims-border-hover);
     }
 
     /* Legend & tool pills */
@@ -283,48 +605,56 @@ st.markdown(
         display: inline-block;
         padding: 0.26rem 0.72rem;
         border-radius: 999px;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 600;
         margin-right: 0.4rem;
         margin-bottom: 0.45rem;
         color: #ffffff;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
-        transition: transform 150ms var(--aims-ease);
-    }
-    .legend-pill:hover {
-        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
     }
 
     .tool-badge {
-        display: inline-block;
-        font-size: 0.75rem;
-        font-weight: 600;
-        padding: 0.16rem 0.55rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.34rem;
+        font-size: 0.73rem;
+        font-weight: 500;
+        line-height: 1.2;
+        padding: 0.24rem 0.65rem;
         border-radius: 999px;
-        background: rgba(20, 184, 166, 0.14);
+        background: var(--aims-accent-soft);
         color: #5eead4;
-        border: 1px solid rgba(20, 184, 166, 0.28);
-        margin-right: 0.35rem;
-        margin-top: 0.25rem;
+        border: 1px solid rgba(20, 184, 166, 0.26);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .tool-badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.6rem;
+        margin-bottom: 0.2rem;
+        padding-bottom: 0.15rem;
     }
 
     .welcome-box {
-        border: 1px solid var(--aims-border);
-        border-radius: 16px;
-        padding: 1.25rem 1.4rem;
-        background: var(--aims-surface);
-        margin-bottom: 1rem;
-        animation: aimsFadeUp 320ms var(--aims-ease) both;
+        border: none;
+        padding: 0.25rem 0 0.35rem 0;
+        background: transparent;
+        margin: 0.2rem 0 1rem 0;
+        animation: aimsFadeUp 300ms var(--aims-ease) both;
     }
 
     .logo-badge {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: rgba(255, 255, 255, 0.94);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        backdrop-filter: blur(10px);
         border-radius: 12px;
-        padding: 4px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+        padding: 6px;
+        box-shadow: var(--aims-glass-highlight);
         flex-shrink: 0;
     }
 
@@ -380,15 +710,15 @@ UI_STRINGS: dict[str, dict] = {
         "quick_prompts": "Quick Prompts",
         "connector_status": "DS2 Connector ({n} of {total} live)",
         "translating": "Translating conversation to {lang}...",
-        "tab_chat": "💬 Ask Air In My Street",
-        "tab_map": "🗺️ Live Air Hazard Map",
+        "tab_chat": "Ask Air In My Street",
+        "tab_map": "Live Air Hazard Map",
         "map_tab_name": "Live Air Hazard Map",
         "welcome_title": "What would you like to know about your neighborhood?",
         "welcome_body": "Pick a starter card below, type your own question, or open the <strong>{map}</strong> tab to explore shaded districts, traffic roads, and bike stations.",
         "chat_placeholder": "Ask about air quality, traffic, bike stations, or compare cities...",
         "checking": "Checking live DS2 Connector data...",
         "error_reach": "Sorry, I could not reach the data right now:",
-        "starter_titles": ["🌬️ Check Live Air Quality", "🔍 Audit Data Quality", "🚲 Plan a Clean Commute", "🌍 Compare Slovenia and Romania"],
+        "starter_titles": ["Check Live Air Quality", "Audit Data Quality", "Plan a Clean Commute", "Compare Slovenia and Romania"],
         "samples": [
             "How is the air in Murska Sobota right now? Is it safe to go outside?",
             "Can I trust the Murska Sobota air quality data? Check for missing or odd readings.",
@@ -401,9 +731,9 @@ UI_STRINGS: dict[str, dict] = {
         "city_cluj": "Cluj Napoca (Romania)",
         "style_light": "Light Street Map",
         "style_dark": "Dark Map",
-        "refresh": "🔄 Refresh",
-        "hide_chat": "💬 Hide Chat",
-        "ask_aims": "💬 Ask A.I.M.S",
+        "refresh": "Refresh",
+        "hide_chat": "Hide Chat",
+        "ask_aims": "Ask A.I.M.S",
         "loading_map": "Loading live hazard map from DS2 Connector for {city}...",
         "na": "N/A",
         "metric_avg_pm10": "Average PM10",
@@ -482,15 +812,15 @@ UI_STRINGS: dict[str, dict] = {
         "quick_prompts": "Hitra vprašanja",
         "connector_status": "DS2 Connector ({n} od {total} v živo)",
         "translating": "Prevajam pogovor v jezik {lang}...",
-        "tab_chat": "💬 Vprašaj Air In My Street",
-        "tab_map": "🗺️ Zemljevid onesnaženosti v živo",
+        "tab_chat": "Vprašaj Air In My Street",
+        "tab_map": "Zemljevid onesnaženosti v živo",
         "map_tab_name": "Zemljevid onesnaženosti v živo",
         "welcome_title": "Kaj bi radi izvedeli o svoji soseski?",
         "welcome_body": "Izberite začetno kartico spodaj, vpišite svoje vprašanje ali odprite zavihek <strong>{map}</strong> za pregled obarvanih četrti, prometnih cest in postaj za izposojo koles.",
         "chat_placeholder": "Vprašajte o kakovosti zraka, prometu, postajah za kolesa ali primerjajte mesti...",
         "checking": "Preverjam podatke DS2 Connector v živo...",
         "error_reach": "Žal trenutno ne morem dostopati do podatkov:",
-        "starter_titles": ["🌬️ Preveri kakovost zraka v živo", "🔍 Preveri zanesljivost podatkov", "🚲 Načrtuj čisto pot", "🌍 Primerjaj Slovenijo in Romunijo"],
+        "starter_titles": ["Preveri kakovost zraka v živo", "Preveri zanesljivost podatkov", "Načrtuj čisto pot", "Primerjaj Slovenijo in Romunijo"],
         "samples": [
             "Kakšen je zrak v Murski Soboti trenutno? Je varno iti ven?",
             "Ali lahko zaupam podatkom o kakovosti zraka v Murski Soboti? Preveri manjkajoče ali nenavadne meritve.",
@@ -503,9 +833,9 @@ UI_STRINGS: dict[str, dict] = {
         "city_cluj": "Cluj Napoca (Romunija)",
         "style_light": "Svetel ulični zemljevid",
         "style_dark": "Temen zemljevid",
-        "refresh": "🔄 Osveži",
-        "hide_chat": "💬 Skrij klepet",
-        "ask_aims": "💬 Vprašaj A.I.M.S",
+        "refresh": "Osveži",
+        "hide_chat": "Skrij klepet",
+        "ask_aims": "Vprašaj A.I.M.S",
         "loading_map": "Nalagam zemljevid onesnaženosti iz DS2 Connector za {city}...",
         "na": "Ni podatka",
         "metric_avg_pm10": "Povprečni PM10",
@@ -584,15 +914,15 @@ UI_STRINGS: dict[str, dict] = {
         "quick_prompts": "Întrebări rapide",
         "connector_status": "DS2 Connector ({n} din {total} active)",
         "translating": "Traduc conversația în {lang}...",
-        "tab_chat": "💬 Întreabă Air In My Street",
-        "tab_map": "🗺️ Harta poluării în timp real",
+        "tab_chat": "Întreabă Air In My Street",
+        "tab_map": "Harta poluării în timp real",
         "map_tab_name": "Harta poluării în timp real",
         "welcome_title": "Ce ați dori să aflați despre cartierul dumneavoastră?",
         "welcome_body": "Alegeți un card de mai jos, scrieți propria întrebare sau deschideți fila <strong>{map}</strong> pentru a explora cartierele colorate, drumurile cu trafic și stațiile de biciclete.",
         "chat_placeholder": "Întrebați despre calitatea aerului, trafic, stații de biciclete sau comparați orașele...",
         "checking": "Verific datele DS2 Connector în timp real...",
         "error_reach": "Ne pare rău, nu pot accesa datele acum:",
-        "starter_titles": ["🌬️ Verifică aerul în timp real", "🔍 Verifică calitatea datelor", "🚲 Planifică un traseu curat", "🌍 Compară Slovenia și România"],
+        "starter_titles": ["Verifică aerul în timp real", "Verifică calitatea datelor", "Planifică un traseu curat", "Compară Slovenia și România"],
         "samples": [
             "Cum este aerul în Murska Sobota acum? Este sigur să ies afară?",
             "Pot avea încredere în datele despre calitatea aerului din Murska Sobota? Verifică citirile lipsă sau ciudate.",
@@ -605,9 +935,9 @@ UI_STRINGS: dict[str, dict] = {
         "city_cluj": "Cluj Napoca (România)",
         "style_light": "Hartă stradală deschisă",
         "style_dark": "Hartă întunecată",
-        "refresh": "🔄 Reîmprospătează",
-        "hide_chat": "💬 Ascunde",
-        "ask_aims": "💬 Întreabă A.I.M.S",
+        "refresh": "Reîmprospătează",
+        "hide_chat": "Ascunde",
+        "ask_aims": "Întreabă A.I.M.S",
         "loading_map": "Încarc harta poluării din DS2 Connector pentru {city}...",
         "na": "Indisponibil",
         "metric_avg_pm10": "PM10 mediu",
@@ -686,15 +1016,15 @@ UI_STRINGS: dict[str, dict] = {
         "quick_prompts": "Γρήγορες ερωτήσεις",
         "connector_status": "DS2 Connector ({n} από {total} ενεργά)",
         "translating": "Μετάφραση συνομιλίας σε {lang}...",
-        "tab_chat": "💬 Ρωτήστε το Air In My Street",
-        "tab_map": "🗺️ Χάρτης ρύπανσης σε πραγματικό χρόνο",
+        "tab_chat": "Ρωτήστε το Air In My Street",
+        "tab_map": "Χάρτης ρύπανσης σε πραγματικό χρόνο",
         "map_tab_name": "Χάρτης ρύπανσης σε πραγματικό χρόνο",
         "welcome_title": "Τι θα θέλατε να μάθετε για τη γειτονιά σας;",
         "welcome_body": "Διαλέξτε μια κάρτα παρακάτω, γράψτε τη δική σας ερώτηση ή ανοίξτε την καρτέλα <strong>{map}</strong> για να εξερευνήσετε χρωματισμένες συνοικίες, δρόμους με κίνηση και σταθμούς ποδηλάτων.",
         "chat_placeholder": "Ρωτήστε για την ποιότητα του αέρα, την κίνηση, τους σταθμούς ποδηλάτων ή συγκρίνετε πόλεις...",
         "checking": "Έλεγχος ζωντανών δεδομένων DS2 Connector...",
         "error_reach": "Λυπούμαστε, δεν είναι δυνατή η πρόσβαση στα δεδομένα αυτή τη στιγμή:",
-        "starter_titles": ["🌬️ Έλεγχος αέρα τώρα", "🔍 Έλεγχος ποιότητας δεδομένων", "🚲 Καθαρή διαδρομή", "🌍 Σύγκριση Σλοβενίας και Ρουμανίας"],
+        "starter_titles": ["Έλεγχος αέρα τώρα", "Έλεγχος ποιότητας δεδομένων", "Καθαρή διαδρομή", "Σύγκριση Σλοβενίας και Ρουμανίας"],
         "samples": [
             "Πώς είναι ο αέρας στη Murska Sobota αυτή τη στιγμή; Είναι ασφαλές να βγω έξω;",
             "Μπορώ να εμπιστευτώ τα δεδομένα ποιότητας αέρα της Murska Sobota; Έλεγξε για ελλιπείς ή παράξενες μετρήσεις.",
@@ -707,9 +1037,9 @@ UI_STRINGS: dict[str, dict] = {
         "city_cluj": "Cluj Napoca (Ρουμανία)",
         "style_light": "Φωτεινός οδικός χάρτης",
         "style_dark": "Σκοτεινός χάρτης",
-        "refresh": "🔄 Ανανέωση",
-        "hide_chat": "💬 Απόκρυψη",
-        "ask_aims": "💬 Ρωτήστε το A.I.M.S",
+        "refresh": "Ανανέωση",
+        "hide_chat": "Απόκρυψη",
+        "ask_aims": "Ρωτήστε το A.I.M.S",
         "loading_map": "Φόρτωση χάρτη ρύπανσης από το DS2 Connector για {city}...",
         "na": "Μ/Δ",
         "metric_avg_pm10": "Μέσο PM10",
@@ -811,12 +1141,31 @@ def _cached_map_data(city_key: str) -> dict:
     return get_map_data(city_key)
 
 
+_TOOL_SVG_RAW = (
+    "<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' "
+    "stroke='#5eead4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>"
+    "<circle cx='12' cy='12' r='3'/><path d='M12 2v4'/><path d='M12 18v4'/>"
+    "<path d='M2 12h4'/><path d='M18 12h4'/></svg>"
+)
+TOOL_ICON_IMG = (
+    f"<img src='data:image/svg+xml;base64,{base64.b64encode(_TOOL_SVG_RAW.encode()).decode()}' "
+    "width='11' height='11' alt='' style='display:block; flex-shrink:0;' />"
+)
+
+STARTER_ICONS = [
+    ":material/air:",
+    ":material/fact_check:",
+    ":material/directions_bike:",
+    ":material/public:",
+]
+
+
 def _render_tool_badges(tools_used: list[str], model_used: str) -> None:
     if not tools_used and not model_used:
         return
-    pills = "".join(f"<span class='tool-badge'>⚡ {t}</span>" for t in tools_used)
-    model_pill = f"<span class='tool-badge' style='opacity:0.75;'>{model_used}</span>" if model_used else ""
-    st.markdown(f"<div style='margin-top:0.35rem;'>{pills}{model_pill}</div>", unsafe_allow_html=True)
+    pills = "".join(f"<span class='tool-badge'>{TOOL_ICON_IMG}{t}</span>" for t in tools_used)
+    model_pill = f"<span class='tool-badge' style='opacity:0.72;'>{model_used}</span>" if model_used else ""
+    st.markdown(f"<div class='tool-badge-row'>{pills}{model_pill}</div>", unsafe_allow_html=True)
 
 
 def _render_legend(labels: list[str], colors: list[str]) -> None:
@@ -853,11 +1202,12 @@ def _submit_question(prompt: str, language: str) -> None:
 
 
 def _logo_img(size: int = 34, radius: int = 10) -> str:
-    if not LOGO_DATA_URI:
+    uri = LOGO_DARK_DATA_URI or LOGO_DATA_URI
+    if not uri:
         return ""
     return (
-        f"<span class='logo-badge' style='border-radius:{radius}px; width:{size + 8}px; height:{size + 8}px;'>"
-        f"<img src='{LOGO_DATA_URI}' width='{size}' height='{size}' alt='A.I.M.S logo' style='display:block;' />"
+        f"<span class='logo-badge' style='border-radius:{radius}px; width:{size + 12}px; height:{size + 12}px;'>"
+        f"<img src='{uri}' width='{size}' height='{size}' alt='A.I.M.S logo' style='display:block;' />"
         f"</span>"
     )
 
@@ -890,7 +1240,8 @@ def _render_side_chat(key_prefix: str, language: str) -> None:
                 unsafe_allow_html=True,
             )
         for msg in st.session_state.messages:
-            with st.chat_message(msg["role"]):
+            avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else USER_AVATAR
+            with st.chat_message(msg["role"], avatar=avatar):
                 st.markdown(msg["content"])
                 if msg["role"] == "assistant":
                     _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
@@ -950,7 +1301,7 @@ with st.sidebar:
         help=t("lang_help"),
     )
 
-    if st.button(t("new_conversation"), key="new_conversation", use_container_width=True):
+    if st.button(t("new_conversation"), key="new_conversation", icon=":material/edit_square:", use_container_width=True):
         st.session_state.messages = []
         st.session_state.translation_cache = {}
         if "agent" in st.session_state:
@@ -966,10 +1317,12 @@ with st.sidebar:
     st.divider()
     status = connector.dataset_status()
     connected = sum(1 for ok in status.values() if ok)
-    with st.expander("🟢 " + t("connector_status").format(n=connected, total=len(status)), expanded=False):
-        for ds_name, ok in status.items():
-            icon = "🟢" if ok else "⚪"
-            st.text(f"{icon} {ds_name}")
+    with st.expander(t("connector_status").format(n=connected, total=len(status)), icon=":material/sensors:", expanded=False):
+        rows = "".join(
+            f"<div class='status-row'><span class='{'live-dot' if ok else 'status-dot-off'}'></span><span>{ds_name}</span></div>"
+            for ds_name, ok in status.items()
+        )
+        st.markdown(rows, unsafe_allow_html=True)
 
 # Translate existing chat messages when the user switches the Response language selector
 if language != st.session_state.active_language:
@@ -998,7 +1351,10 @@ if language != st.session_state.active_language:
 st.markdown(
     f"""
     <div class="hero-card">
-        <span class="hero-badge">{t("hero_badge")}</span>
+        <div class="hero-top-row">
+            <span class="hero-badge">{t("hero_badge")}</span>
+            <span class="hero-live-pill"><span class="live-dot"></span>{t("connector_status").format(n=connected, total=len(status))}</span>
+        </div>
         <div style="display:flex; align-items:center; gap:0.9rem; margin-bottom:0.35rem;">
             {_logo_img(size=44, radius=12)}
             <p class="hero-title" style="margin:0;">A.I.M.S · Air In My Street</p>
@@ -1009,7 +1365,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_chat, tab_map = st.tabs([t("tab_chat"), t("tab_map")])
+tab_chat, tab_map = st.tabs([f":material/forum: {t('tab_chat')}", f":material/map: {t('tab_map')}"])
 
 # ---------- Tab 1: Chat ----------
 with tab_chat:
@@ -1028,17 +1384,22 @@ with tab_chat:
         r1c1, r1c2 = st.columns(2, gap="small")
         r2c1, r2c2 = st.columns(2, gap="small")
         grid_cols = [r1c1, r1c2, r2c1, r2c2]
-        for idx, (col, (title, q_text)) in enumerate(zip(grid_cols, zip(t("starter_titles"), t("samples")))):
+        for idx, (col, (icon, title, q_text)) in enumerate(
+            zip(grid_cols, zip(STARTER_ICONS, t("starter_titles"), t("samples")))
+        ):
             with col:
-                if st.button(f"{title}\n\n{q_text}", key=f"starter_card_{idx}", use_container_width=True):
+                if st.button(f"{icon}  {title}\n\n{q_text}", key=f"starter_card_{idx}", use_container_width=True):
                     st.session_state.pending_prompt = q_text
                     st.rerun()
 
-    for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
-            if msg["role"] == "assistant":
-                _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
+    chat_messages_box = st.container()
+    with chat_messages_box:
+        for msg in st.session_state.messages:
+            avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else USER_AVATAR
+            with st.chat_message(msg["role"], avatar=avatar):
+                st.markdown(msg["content"])
+                if msg["role"] == "assistant":
+                    _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
 
     user_input = st.chat_input(t("chat_placeholder"))
     prompt = user_input or st.session_state.pending_prompt
@@ -1047,24 +1408,25 @@ with tab_chat:
 
     if prompt:
         st.session_state.messages.append({"role": "user", "content": prompt, "original_content": prompt})
-        with st.chat_message("user"):
-            st.markdown(prompt)
+        with chat_messages_box:
+            with st.chat_message("user", avatar=USER_AVATAR):
+                st.markdown(prompt)
 
-        with st.chat_message("assistant"):
-            with st.spinner(t("checking")):
-                try:
-                    agent = _get_agent()
-                    result = agent.ask(prompt, language=language)
-                    answer = result["text"]
-                    tools_used = result["tools_used"]
-                    model_used = result["model"]
-                except Exception as exc:
-                    answer = f"{t('error_reach')} `{exc}`"
-                    tools_used = []
-                    model_used = ""
+            with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+                with st.spinner(t("checking")):
+                    try:
+                        agent = _get_agent()
+                        result = agent.ask(prompt, language=language)
+                        answer = result["text"]
+                        tools_used = result["tools_used"]
+                        model_used = result["model"]
+                    except Exception as exc:
+                        answer = f"{t('error_reach')} `{exc}`"
+                        tools_used = []
+                        model_used = ""
 
-            st.markdown(answer)
-            _render_tool_badges(tools_used, model_used)
+                st.markdown(answer)
+                _render_tool_badges(tools_used, model_used)
 
         st.session_state.messages.append(
             {
@@ -1078,7 +1440,7 @@ with tab_chat:
 
 # ---------- Tab 2: Interactive Hazard Map ----------
 with tab_map:
-    col_pick, col_style, col_refresh, col_chat_btn = st.columns([2.6, 1.8, 0.9, 1.1])
+    col_pick, col_style, col_refresh, col_chat_btn = st.columns([2.6, 1.8, 0.9, 1.1], vertical_alignment="center")
     with col_pick:
         # Options are fixed codes; format_func shows them in the chosen language.
         map_city = st.radio(
@@ -1099,12 +1461,13 @@ with tab_map:
             label_visibility="collapsed",
         )
     with col_refresh:
-        if st.button(t("refresh"), key="refresh_map", use_container_width=True):
+        if st.button(t("refresh"), key="refresh_map", icon=":material/refresh:", use_container_width=True):
             _cached_map_data.clear()
             st.rerun()
     with col_chat_btn:
         chat_btn_label = t("hide_chat") if st.session_state.map_chat_open else t("ask_aims")
-        if st.button(chat_btn_label, key="toggle_map_chat", use_container_width=True):
+        chat_btn_icon = ":material/dock_to_left:" if st.session_state.map_chat_open else ":material/chat_bubble:"
+        if st.button(chat_btn_label, key="toggle_map_chat", icon=chat_btn_icon, use_container_width=True):
             st.session_state.map_chat_open = not st.session_state.map_chat_open
             st.rerun()
 
