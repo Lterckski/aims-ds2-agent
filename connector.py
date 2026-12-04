@@ -171,6 +171,64 @@ def get_geo(entity_id: int) -> dict[str, Any] | None:
     return get("moms_geo", {"id": entity_id})
 
 
+# ---------- Convenience one-function-per-dataset wrappers ----------
+
+def get_moms_air_quality(
+    *,
+    page: int | None = None,
+    page_size: int = 100,
+    from_time: str | None = None,
+    to_time: str | None = None,
+) -> dict[str, Any]:
+    """Fetch Murska Sobota air quality measurements (`moms_aq`)."""
+    if page is not None:
+        return get("moms_aq", {"page": page, "pageSize": page_size, "fromTime": from_time, "toTime": to_time})
+    return get_paginated_latest("moms_aq", limit=page_size, from_time=from_time, to_time=to_time)
+
+
+def get_moms_traffic(
+    *,
+    page: int | None = None,
+    page_size: int = 100,
+    from_time: str | None = None,
+    to_time: str | None = None,
+) -> dict[str, Any]:
+    """Fetch Murska Sobota traffic counts (`moms_traffic`)."""
+    if page is not None:
+        return get("moms_traffic", {"page": page, "pageSize": page_size, "fromTime": from_time, "toTime": to_time})
+    return get_paginated_latest("moms_traffic", limit=page_size, from_time=from_time, to_time=to_time)
+
+
+def get_moms_bikes() -> list[dict[str, Any]]:
+    """Fetch Murska Sobota bike-hire docking stations (`moms_bikes`)."""
+    return get("moms_bikes") or []
+
+
+def get_moms_streets() -> list[dict[str, Any]]:
+    """Fetch Murska Sobota streets (`moms_streets`)."""
+    return get("moms_streets") or []
+
+
+def get_moms_districts() -> list[dict[str, Any]]:
+    """Fetch Murska Sobota city districts (`moms_districts`)."""
+    return get("moms_districts") or []
+
+
+def get_moms_settlements() -> list[dict[str, Any]]:
+    """Fetch Murska Sobota settlements (`moms_settlements`)."""
+    return get("moms_settlements") or []
+
+
+def get_cluj_air_quality() -> list[dict[str, Any]]:
+    """Fetch Cluj-Napoca PM10 air quality history (`cluj_aq`)."""
+    return get("cluj_aq") or []
+
+
+def get_cluj_bikes() -> list[dict[str, Any]]:
+    """Fetch live ClujBike station availability (`cluj_bikes`)."""
+    return get("cluj_bikes") or []
+
+
 def dataset_status() -> dict[str, bool]:
     """Return which datasets have non-placeholder credentials configured in .env."""
     out: dict[str, bool] = {}

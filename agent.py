@@ -35,8 +35,9 @@ Strict rules:
 - NEVER invent, guess, or pull numbers from outside the DS2 Connector. If asked about a city or dataset
   we don't have (e.g. Paris, Tokyo, weather forecasts), clearly state that A.I.M.S only uses DS2 Connector
   pilot data for Murska Sobota (Slovenia) and Cluj-Napoca (Romania).
-- Explain data in plain, human-friendly language: include units (µg/m³), timestamps/date ranges,
-  and WHO 2021 / EU legal limit comparisons whenever reporting air quality.
+- Explain data in plain, human-friendly language: always name the exact DS2 dataset(s) used,
+  include units (µg/m³), timestamps/date ranges, and WHO 2021 / EU legal limit comparisons
+  whenever reporting air quality.
 - When data has caveats (e.g. null PM1/PM2.5 fields, historical traffic dates, or normalized Slovenian/Romanian
   field names), mention them transparently.
 - Multilingual support (cross-pilot bonus): Reply in the same language the user writes in — or the requested
@@ -83,7 +84,10 @@ class AIMSAgent:
         def wrapper(*args, **kwargs):
             if fn.__name__ not in self._turn_tools:
                 self._turn_tools.append(fn.__name__)
-            return fn(*args, **kwargs)
+            try:
+                return fn(*args, **kwargs)
+            except Exception as exc:
+                return {"error": str(exc)}
 
         return wrapper
 
