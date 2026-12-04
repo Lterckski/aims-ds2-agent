@@ -161,7 +161,7 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 | `connector.py` | Talks to the DS2 Connector (9 per-dataset tokens) | Luther | |
 | `tools.py` | The six tools above | Luther | |
 | `agent.py` | Gemini agent that picks and calls tools | Luther | |
-| `app.py` | Streamlit chat page | Luther | |
+| `app.py` | Streamlit chat page | Luther | Luther (Claude) |
 | `requirements.txt` | Python packages | Luther | |
 | `docker/`, `helm/aims/` | Container image + Helm chart (from the DS2 `hackathonmodule` template) | Luther | |
 | `README.md` | Setup steps for humans | Luther | |
@@ -213,6 +213,7 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
 | 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
 | 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther (Antigravity) | 11:15 PM | done |
+| 12d | Full page UI language switching (`UI_STRINGS` for EN/SL/RO/EL), tab switcher check, final Docker rebuild + re export | `app.py`, `HANDOFF.md` | Luther (Claude) | 9:00 PM | in progress |
 
 ### Precious: QA + clinic (no code)
 
