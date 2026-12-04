@@ -18,11 +18,12 @@ Team **2 + 1** · DS2 Hackathon · 4 Dec 2026
 
 ## 0:00–0:25 · The problem
 
-**Screen:** the app home page, title "🌍 A.I.M.S · Air In My Street".
+**Screen:** the app home page, A.I.M.S logo and title "A.I.M.S · Air In My Street", with four starter cards under "What would you like to know about your neighborhood?"
 
-> Buna ziua, Geiá sou, Pozdravljeni! Hi, we're team 2 + 1, and this is A.I.M.S: Air In My Street.
+> Buna ziua, Geiá sou, Pozdravljeni! Greetings, we're team 2 + 1, and this is A.I.M.S: Air In My Street.
 
 *Say it: Buna ziua = BOO-nuh ZEE-wah (Romanian), Geiá sou = YAH-soo (Greek), Pozdravljeni = poz-drahv-LYEH-nee (Slovenian).*
+
 > Cities like Murska Sobota publish great open data: air quality sensors, traffic counters, bike-hire stations. But to use it, a citizen would have to read raw JSON from nine different APIs.
 > A.I.M.S lets anyone ask a plain question and get a plain answer, with every number coming live from the DS2 Connector.
 
@@ -36,19 +37,19 @@ Team **2 + 1** · DS2 Hackathon · 4 Dec 2026
 
 ## 0:55–1:35 · Question 1: air quality
 
-**Screen:** click the sidebar button
+**Screen:** click the starter card **Check Live Air Quality**
 *"How is the air in Murska Sobota right now? Is it safe to go outside?"*
 
 > Let's start with the basics: how's the air in Murska Sobota today?
 > *(filler)* The agent picks the right tool, pulls today's sensor readings through the Connector, and checks them against WHO and EU health limits.
 
-**When the answer appears:** point at one pollutant value and its limit, then at the grey line under the answer.
+**When the answer appears:** point at one pollutant value and its limit, then at the row of tool badges under the answer.
 
-> It gives the readings in plain words and tells us which pollutants are near or over the limits. And this line underneath shows exactly which DS2 tool was called. No made-up numbers.
+> It gives the readings in plain words and tells us which pollutants are near or over the limits. And these badges underneath show exactly which DS2 tool was called. No made-up numbers.
 
 ## 1:35–2:10 · Question 2: data quality
 
-**Screen:** click *"Can I trust the Murska Sobota air quality data? Check for missing or odd readings."*
+**Screen:** click in the sidebar under **Quick Prompts**: *"Can I trust the Murska Sobota air quality data? Check for missing or odd readings."*
 
 > But can we trust that data? A.I.M.S also audits the dataset itself.
 
@@ -69,21 +70,21 @@ Team **2 + 1** · DS2 Hackathon · 4 Dec 2026
 
 ## 2:45–3:05 · Live Air Hazard Map & Traffic Roads
 
-**Screen:** click the **🗺️ Live Air Hazard Map** tab. Hover over a shaded district (e.g., Ledava or Center) and toggle **Traffic Roads Only** briefly, then switch to **Cluj Napoca (Romania)** and click one ClujBike station to show the right-side **Bike Station Details** panel.
+**Screen:** click the **Live Air Hazard Map** tab. Hover over any shaded district and toggle **Traffic Roads Only** briefly, then switch to **Cluj Napoca (Romania)** and click one ClujBike station to show the right-side **Bike Station Details** panel.
 
-> Citizens don't just get text. A.I.M.S also plots live DS2 sensor readings as an interactive air hazard map with district shading, Google Maps style traffic roads from real Murska Sobota streets, a Know Your Air advisory panel, and clickable live ClujBike stations — plus a side-by-side Chat tab right next to the map.
+> Citizens don't just get text. A.I.M.S also plots live DS2 sensor readings as an interactive air hazard map with district shading, Google Maps style traffic roads from real Murska Sobota streets, a Know Your Air advisory panel, and clickable live ClujBike stations , plus an Ask A.I.M.S chat panel that opens right beside the map.
 
 ## 3:05–3:25 · Cross-pilot bonus: Slovenia vs Romania
 
-**Screen:** click *"Compare air quality and bike sharing between Murska Sobota and Cluj Napoca."*
+**Screen:** go back to the **Ask Air In My Street** tab and click in **Quick Prompts**: *"Compare air quality and bike sharing between Murska Sobota and Cluj Napoca."*
 
 > A.I.M.S isn't limited to one city. It normalizes Slovenian and Romanian schemas side by side: air quality in both cities, and live free bikes across 40 ClujBike stations. Two pilots, two countries, same Connector.
 
 ## 3:25–3:40 · Cross-pilot bonus: instant languages
 
-**Screen:** switch **Response language** in the sidebar to **Slovenian (Slovenščina)** — the entire previous conversation translates live! *(Optionally flip to **Romanian** or **Greek** too if under 3:35.)*
+**Screen:** switch **Response language** in the sidebar to **Slovenian (Slovenščina)** — the whole page and the conversation so far translate live. *(Optionally flip to **Romanian** or **Greek** too if under 3:35.)*
 
-> And for the people who actually live there, switching the language selector translates the entire conversation on the fly into Slovenian, Romanian, or Greek.
+> And for the people who actually live there, switching the language selector translates the whole page and the conversation on the fly into Slovenian, Romanian, or Greek.
 
 ## 3:40–3:55 · Close
 
@@ -98,7 +99,7 @@ Team **2 + 1** · DS2 Hackathon · 4 Dec 2026
 - **An answer fails or is wrong on the take:** press **New conversation**, re-ask, and cut the bad part out when editing.
 - **Gemini is slow or rate-limited:** the app falls back to a second model by itself. Just wait, and cut the wait when editing.
 - **Running long:** drop the language section first, then Question 2. Keep at least 3 questions.
-- **Swap a question:** *"Where can I find free ClujBike bicycles right now?"* is a safe replacement (also in the sidebar).
+- **Swap a question:** *"Where can I find free ClujBike bicycles right now?"* is a safe replacement (also under **Quick Prompts**).
 
 ## Checklist against the judging rules
 
