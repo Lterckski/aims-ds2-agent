@@ -163,7 +163,7 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 | `agent.py` | Gemini agent that picks and calls tools | Luther | |
 | `app.py` | Streamlit chat page | Luther | |
 | `requirements.txt` | Python packages | Luther | |
-| `docker/`, `helm/aims/` | Container image + Helm chart (from the DS2 `hackathonmodule` template) | Luther | |
+| `docker/`, `helm/aims/` | Container image + Helm chart (from the DS2 `hackathonmodule` template) | Luther | Luther (Claude) |
 | `README.md` | Setup steps for humans | Luther | |
 | `HANDOFF.md` | This file. Precious and Kyle may tick their own rows in section 5 | Everyone | |
 | Google Sheet (Tasks, Submission tabs) | Team checklist | Everyone ticks own rows | |
@@ -203,7 +203,7 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 9 | `check_data_quality` | `tools.py` | Luther | 9:30 PM | todo |
 | 10 | `plan_clean_commute` | `tools.py` | Luther | 10:15 PM | todo |
 | 11 | Cross-pilot bonus: Cluj air + ClujBike, side-by-side compare, Greek/Slovenian/Romanian answers | `connector.py`, `tools.py`, `agent.py` | Luther | 10:30 PM (Checkpoint 3) | todo |
-| 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther | 11:15 PM | todo |
+| 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther (Claude) | 11:15 PM | in progress |
 | 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
 | 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
 | 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther | 11:15 PM | todo |
