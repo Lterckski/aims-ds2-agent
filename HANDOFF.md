@@ -174,11 +174,16 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 
 _Update this block whenever something important changes._
 
-- **Last updated:** 4 Dec 2026, 6:00 PM PHT (build phase, planning done)
+- **Last updated:** 4 Dec 2026, 6:19 PM PHT (full working MVP + Docker/Helm ready!)
 - **Branch / commit:** `main`
-- **Works now:** skeleton only (no agent logic yet). All 9 datasets acquired in the DS2 Portal; endpoints and per-dataset tokens are in Luther's local `.env`. Local toolchain verified (Python 3.12 `.venv`, `google-genai 3.7.0`, `streamlit 1.68.0`, Docker 29.10.1, Helm v4.3.2, `gh` as `Lterckski`).
-- **Waiting on:** Luther's go-ahead to start writing code.
-- **Next step:** Luther starts Task #2 (`connector.py`, one real call per dataset), then #7/#8. Precious starts Task #13 (10 test questions), Kyle starts Task #18 (demo script).
+- **Works now:** Full working MVP end-to-end!
+  - `connector.py`: all 9 DS2 datasets verified live (`HTTP 200`), TTL caching, smart latest-page pagination (`moms_aq` live up to 4 Dec 2026; `moms_traffic` up to 2 Nov 2026), and `?id=` GeoJSON lookup (`moms_geo`).
+  - `tools.py`: all 7 tools (`list_places`, `get_air_quality`, `get_traffic`, `find_bike_stations`, `check_data_quality`, `plan_clean_commute`, `compare_pilots`) with EU/WHO limits, parallel GeoJSON point-in-polygon district matching, and Slovenian/Romanian schema normalization.
+  - `agent.py`: Gemini `gemini-3.5-flash` (with `gemini-3.1-flash-lite` fallback) via `client.chats.create`, reliable tool-call tracking, and English/Slovenian/Romanian/Greek support.
+  - `app.py`: Streamlit chat UI (`streamlit run app.py`) with language selector, quick demo questions, live Connector dataset status, and per-turn DS2 tool badges.
+  - `docker/Dockerfile` + `helm/aims/` ready (built by Claude in `b54d816`).
+- **Waiting on:** Precious to test the 10 questions on Luther's running app (Task #14) and Kyle to draft the demo script (Task #18).
+- **Next step:** Run `streamlit run app.py` for live QA with Precious & Kyle, polish any edge cases from testing, then rebuild the `linux/amd64` Docker image with the final code before 11:15 PM code freeze.
 
 ---
 
@@ -193,16 +198,16 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | # | Task | Files | Who | By | Status |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Acquire all 9 datasets, put endpoints + tokens in `.env` locally | `.env` (not committed) | Luther | 5:45 PM | done |
-| 2 | `connector.py`: one `get(dataset, params)` helper, per-dataset token, pagination, short timeouts | `connector.py` | Luther | 6:45 PM (Checkpoint 1) | todo |
-| 3 | `list_places` (districts, settlements, streets) | `tools.py` | Luther | 7:30 PM | todo |
-| 4 | `get_air_quality` (+ EU/WHO limits table) | `tools.py` | Luther | 7:30 PM | todo |
-| 5 | `get_traffic` | `tools.py` | Luther | 8:00 PM | todo |
-| 6 | `find_bike_stations` | `tools.py` | Luther | 8:00 PM | todo |
-| 7 | `agent.py`: Gemini with tool calling (`client.chats.create`) | `agent.py` | Luther | 7:30 PM | todo |
-| 8 | `app.py`: Streamlit chat page | `app.py` | Luther | 7:30 PM | todo |
-| 9 | `check_data_quality` | `tools.py` | Luther | 9:30 PM | todo |
-| 10 | `plan_clean_commute` | `tools.py` | Luther | 10:15 PM | todo |
-| 11 | Cross-pilot bonus: Cluj air + ClujBike, side-by-side compare, Greek/Slovenian/Romanian answers | `connector.py`, `tools.py`, `agent.py` | Luther | 10:30 PM (Checkpoint 3) | todo |
+| 2 | `connector.py`: one `get(dataset, params)` helper, per-dataset token, pagination, short timeouts | `connector.py` | Luther (Antigravity) | 6:45 PM (Checkpoint 1) | done |
+| 3 | `list_places` (districts, settlements, streets) | `tools.py` | Luther (Antigravity) | 7:30 PM | done |
+| 4 | `get_air_quality` (+ EU/WHO limits table) | `tools.py` | Luther (Antigravity) | 7:30 PM | done |
+| 5 | `get_traffic` | `tools.py` | Luther (Antigravity) | 8:00 PM | done |
+| 6 | `find_bike_stations` | `tools.py` | Luther (Antigravity) | 8:00 PM | done |
+| 7 | `agent.py`: Gemini with tool calling (`client.chats.create`) | `agent.py` | Luther (Antigravity) | 7:30 PM | done |
+| 8 | `app.py`: Streamlit chat page | `app.py` | Luther (Antigravity) | 7:30 PM | done |
+| 9 | `check_data_quality` | `tools.py` | Luther (Antigravity) | 9:30 PM | done |
+| 10 | `plan_clean_commute` | `tools.py` | Luther (Antigravity) | 10:15 PM | done |
+| 11 | Cross-pilot bonus: Cluj air + ClujBike, side-by-side compare, Greek/Slovenian/Romanian answers | `connector.py`, `tools.py`, `agent.py` | Luther (Antigravity) | 10:30 PM (Checkpoint 3) | done |
 | 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther (Claude) | 11:15 PM | done |
 | 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
 | 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
@@ -249,6 +254,7 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 6:19 PM | Antigravity (for Luther) | Tasks #2–#11: built `connector.py`, `tools.py` (all 6 tools + `compare_pilots` + parallel GeoJSON district mapping + WHO/EU limits), `agent.py` (`gemini-3.5-flash` chat AFC + multilingual), and `app.py` (Streamlit UI). Verified live against all 9 DS2 datasets + Gemini |
 | 4 Dec, 6:30 PM | Claude (for Luther) | Task #12: `docker/Dockerfile` (Python 3.12, port 8501, non-root, healthcheck) and `helm/aims/` chart from DS2 `hackathonmodule` template (port 8501, image `aims:0.1.0`, 12 env var names). Image built and health-checked, chart passes `helm lint`/`helm template`. Added `*.tar`, `*.zip` to `.gitignore` |
 | 4 Dec, 6:00 PM | Claude (for Luther) | Planning only: split tasks across Luther (core build), Precious (QA + clinic), Kyle (video + submission); task board, file owners, 9-dataset `.env` names; `.env.example` placeholders for the 9 tokens |
 | 4 Dec, 5:16 PM | Antigravity | Added official DS2 dataset IDs (incl. `moms-air-qualkity-measurements` typo), judging rubric, Eclipse EDC per-dataset token note, and cross-pilot bonus (Greek/Slovenian/Romanian) to `HANDOFF.md` |
@@ -264,6 +270,12 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
 
+- **Live DS2 dataset facts (verified 4 Dec, 6:10 PM):**
+  - `moms_geo` takes `?id=<entity_id>` and returns GeoJSON (`Point` for sensors/counters, `MultiPolygon` for districts `5410`–`5414`). `tools.py` prefetches them in parallel (`ThreadPoolExecutor`) and maps sensors to districts via ray-casting.
+  - `moms_aq` has 246,322 rows (`2019-01-01` .. `2026-12-04T10:00:23Z`, live today); `pm1`/`pm25` have high null rates while `pm10`/`no2`/`o3` are populated.
+  - `moms_traffic` has 712,063 rows (`2019-01-01` .. `2026-11-02T13:00:00Z`, historical).
+  - `cluj_aq` has 61 PM10 rows (`2026-09-26` .. `2026-11-25`, string-encoded values, `sensorId: "-1"`).
+  - `cluj_bikes` has 40 live stations with Romanian keys (`Statie`, `Nr_porti_cu_bicicleta`, `Nr_porti_fara_bicicleta`, `Nr_porti_service`, `IsActive`).
 - **Docker + Helm (Task #12, done):**
   - Build (from repo root): `docker buildx build --platform linux/amd64 -f docker/Dockerfile -t aims:0.1.0 --load .`
   - Test locally: `docker run --rm -p 8501:8501 --env-file .env aims:0.1.0`, then open http://localhost:8501

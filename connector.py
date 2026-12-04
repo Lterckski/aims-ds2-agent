@@ -1,5 +1,181 @@
-"""DS2 Connector client.
+"""DS2 Connector client for A.I.M.S.
 
-TODO (during the hackathon): fetch Slovenia pilot data (air quality, traffic,
-bike stations) from the DS2 Connector, using settings from .env.
+Fetches real pilot data from the DS2 Connector Data Plane APIs for:
+- Slovenia (Green Deal — Murska Sobota / MOMS): 7 datasets
+- Romania (City Scape — Cluj-Napoca, cross-pilot bonus): 2 datasets
+
+Every request uses:
+    GET <endpoint>
+    Authorization: <per-dataset JWT token>
+
+Tokens live only in `.env` (never committed). Responses are cached in memory
+for a short window so repeated questions don't overload the pilot providers.
 """
+
+from __future__ import annotations
+
+import math
+import os
+import time
+from typing import Any
+
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Dataset registry: short name -> (endpoint env var, token env var, cache TTL seconds)
+DATASETS: dict[str, tuple[str, str, int]] = {
+    "moms_aq": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_AQ_TOKEN", 60),
+    "moms_geo": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_GEO_TOKEN", 600),
+    "moms_traffic": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_TRAFFIC_TOKEN", 120),
+    "moms_bikes": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_BIKES_TOKEN", 120),
+    "moms_streets": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_STREETS_TOKEN", 600),
+    "moms_districts": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_DISTRICTS_TOKEN", 600),
+    "moms_settlements": ("DS2_MOMS_ENDPOINT", "DS2_MOMS_SETTLEMENTS_TOKEN", 600),
+    "cluj_aq": ("DS2_CLUJ_ENDPOINT", "DS2_CLUJ_AQ_TOKEN", 300),
+    "cluj_bikes": ("DS2_CLUJ_ENDPOINT", "DS2_CLUJ_BIKES_TOKEN", 60),
+}
+
+# Simple in-memory TTL cache: (dataset, sorted_params_tuple) -> (expires_at, data)
+_CACHE: dict[tuple[str, tuple[tuple[str, str], ...]], tuple[float, Any]] = {}
+
+
+class ConnectorError(RuntimeError):
+    """Raised when a DS2 Connector dataset is unconfigured or unreachable."""
+
+
+def _credentials(dataset: str) -> tuple[str, str, int]:
+    if dataset not in DATASETS:
+        raise ConnectorError(f"Unknown dataset '{dataset}'. Valid: {', '.join(sorted(DATASETS))}")
+    endpoint_var, token_var, ttl = DATASETS[dataset]
+    url = os.getenv(endpoint_var, "").strip()
+    token = os.getenv(token_var, "").strip()
+    if not url or not token or token.startswith("your-"):
+        raise ConnectorError(
+            f"Dataset '{dataset}' is not configured in .env (missing {endpoint_var} or {token_var})."
+        )
+    return url, token, ttl
+
+
+def get(
+    dataset: str,
+    params: dict[str, Any] | None = None,
+    *,
+    timeout: int = 15,
+    use_cache: bool = True,
+) -> Any:
+    """Fetch JSON from a DS2 Connector dataset endpoint.
+
+    Args:
+        dataset: One of the keys in DATASETS (e.g. 'moms_aq', 'cluj_bikes').
+        params: Optional query parameters (e.g. {'page': 1, 'pageSize': 100} or {'id': 5408}).
+        timeout: HTTP timeout in seconds.
+        use_cache: Reuse recent identical responses within the dataset's TTL.
+    """
+    url, token, ttl = _credentials(dataset)
+    clean_params = {k: v for k, v in (params or {}).items() if v is not None}
+    cache_key = (dataset, tuple(sorted((k, str(v)) for k, v in clean_params.items())))
+
+    now = time.monotonic()
+    if use_cache and cache_key in _CACHE:
+        expires_at, cached_data = _CACHE[cache_key]
+        if now < expires_at:
+            return cached_data
+
+    try:
+        resp = requests.get(
+            url,
+            headers={"Authorization": token},
+            params=clean_params or None,
+            timeout=timeout,
+        )
+    except requests.RequestException as exc:
+        raise ConnectorError(f"Network error calling DS2 Connector ({dataset}): {exc}") from exc
+
+    if resp.status_code != 200:
+        snippet = resp.text[:200].replace("\n", " ")
+        raise ConnectorError(
+            f"DS2 Connector ({dataset}) returned HTTP {resp.status_code}: {snippet}"
+        )
+
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise ConnectorError(f"DS2 Connector ({dataset}) returned non-JSON response.") from exc
+
+    if use_cache:
+        _CACHE[cache_key] = (now + ttl, data)
+    return data
+
+
+def get_paginated_latest(
+    dataset: str,
+    *,
+    limit: int = 200,
+    from_time: str | None = None,
+    to_time: str | None = None,
+) -> dict[str, Any]:
+    """Fetch the most recent slice of a paginated time-series dataset (`moms_aq`, `moms_traffic`).
+
+    - If `from_time` or `to_time` is provided, queries that exact time window (up to `limit` rows).
+    - Otherwise, checks `total` with a 1-row probe and fetches the last page(s) so we always
+      return the newest available readings instead of 2019 rows from page 1.
+
+    Returns:
+        {"total": int, "items": list[dict], "source_dataset": str}
+    """
+    page_size = max(1, min(limit, 200))
+
+    if from_time or to_time:
+        data = get(
+            dataset,
+            {
+                "page": 1,
+                "pageSize": page_size,
+                "fromTime": from_time,
+                "toTime": to_time,
+            },
+        )
+        return {
+            "total": data.get("total", len(data.get("items", []))),
+            "items": data.get("items", []),
+            "source_dataset": dataset,
+        }
+
+    # Probe total record count cheaply
+    probe = get(dataset, {"page": 1, "pageSize": 1})
+    total = int(probe.get("total", 0))
+    if total == 0:
+        return {"total": 0, "items": [], "source_dataset": dataset}
+
+    last_page = max(1, math.ceil(total / page_size))
+    last_data = get(dataset, {"page": last_page, "pageSize": page_size})
+    items: list[dict[str, Any]] = list(last_data.get("items", []))
+
+    # If the final page is partially filled and we want closer to `limit` rows, grab the previous page too.
+    if len(items) < page_size and last_page > 1:
+        prev_data = get(dataset, {"page": last_page - 1, "pageSize": page_size})
+        items = list(prev_data.get("items", [])) + items
+        items = items[-page_size:]
+
+    return {
+        "total": total,
+        "items": items,
+        "source_dataset": dataset,
+    }
+
+
+def get_geo(entity_id: int) -> dict[str, Any] | None:
+    """Fetch GeoJSON geometry for a Murska Sobota entity ID (sensor, counter, district)."""
+    return get("moms_geo", {"id": entity_id})
+
+
+def dataset_status() -> dict[str, bool]:
+    """Return which datasets have non-placeholder credentials configured in .env."""
+    out: dict[str, bool] = {}
+    for name, (ep_var, tok_var, _) in DATASETS.items():
+        url = os.getenv(ep_var, "").strip()
+        tok = os.getenv(tok_var, "").strip()
+        out[name] = bool(url and tok and not tok.startswith("your-"))
+    return out
