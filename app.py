@@ -409,7 +409,15 @@ with tab_map:
                     map_style=basemap_url,
                     initial_view_state=view,
                     layers=layers,
-                    tooltip={"text": "{label}"},
+                    tooltip={
+                        "html": "<div style='max-width:220px; white-space:normal; line-height:1.35; font-size:12px;'>{label}</div>",
+                        "style": {
+                            "backgroundColor": "#1e293b",
+                            "color": "#f8fafc",
+                            "borderRadius": "8px",
+                            "padding": "6px 10px",
+                        },
+                    },
                 ),
                 use_container_width=True,
             )
@@ -520,7 +528,15 @@ with tab_map:
                     map_style=basemap_url,
                     initial_view_state=view,
                     layers=layers,
-                    tooltip={"text": "{label}"},
+                    tooltip={
+                        "html": "<div style='max-width:220px; white-space:normal; line-height:1.35; font-size:12px;'>{label}</div>",
+                        "style": {
+                            "backgroundColor": "#1e293b",
+                            "color": "#f8fafc",
+                            "borderRadius": "8px",
+                            "padding": "6px 10px",
+                        },
+                    },
                 ),
                 use_container_width=True,
                 on_select="rerun",
