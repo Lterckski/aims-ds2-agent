@@ -26,9 +26,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# Copy only the Python files. This keeps .env (your keys), .git and .venv out
+# Copy only the Python files and static assets. This keeps .env (your keys), .git and .venv out
 # of the image on purpose: secrets come in as environment variables at run time.
 COPY *.py ./
+COPY assets/ ./assets/
 
 # Run as a normal user, not root.
 RUN useradd --create-home --uid 1000 aims && chown -R aims:aims /app

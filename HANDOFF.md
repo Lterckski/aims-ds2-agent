@@ -174,16 +174,11 @@ clear it back to `Luther` when done. Precious and Kyle do not edit code files.
 
 _Update this block whenever something important changes._
 
-- **Last updated:** 4 Dec 2026, 6:19 PM PHT (full working MVP + Docker/Helm ready!)
-- **Branch / commit:** `main`
-- **Works now:** Full working MVP end-to-end!
-  - `connector.py`: all 9 DS2 datasets verified live (`HTTP 200`), TTL caching, smart latest-page pagination (`moms_aq` live up to 4 Dec 2026; `moms_traffic` up to 2 Nov 2026), and `?id=` GeoJSON lookup (`moms_geo`).
-  - `tools.py`: all 7 tools (`list_places`, `get_air_quality`, `get_traffic`, `find_bike_stations`, `check_data_quality`, `plan_clean_commute`, `compare_pilots`) with EU/WHO limits, parallel GeoJSON point-in-polygon district matching, and Slovenian/Romanian schema normalization.
-  - `agent.py`: Gemini `gemini-3.5-flash` (with `gemini-3.1-flash-lite` fallback) via `client.chats.create`, reliable tool-call tracking, and English/Slovenian/Romanian/Greek support.
-  - `app.py`: Streamlit chat UI (`streamlit run app.py`) with language selector, quick demo questions, live Connector dataset status, and per-turn DS2 tool badges.
-  - `docker/Dockerfile` + `helm/aims/` ready (built by Claude in `b54d816`).
-- **Waiting on:** Precious to test the 10 questions on Luther's running app (Task #14) and Kyle to draft the demo script (Task #18).
-- **Next step:** Run `streamlit run app.py` for live QA with Precious & Kyle, polish any edge cases from testing, then rebuild the `linux/amd64` Docker image with the final code before 11:15 PM code freeze.
+- **Last updated:** 4 Dec 2026, 8:20 PM PHT (Claude finished full page translations on PR #4)
+- **Branch / commit:** `docs/final-readme-and-demo-sync` (PR #4: https://github.com/Lterckski/aims-ds2-agent/pull/4)
+- **Works now:** Complete working app. The **Response language** dropdown now translates the whole page (English, Slovenian, Romanian, Greek), not only the chat. The bold teal tab switcher now shows on the current Streamlit version (it was falling back to plain underlined tabs before).
+- **Not yet done:** the final Docker rebuild and `aims.tar` / `aims-chart.zip` re export (Task 12e). The `aims.tar` made at 7:44 PM is **out of date**: it does not have the translations. Rebuild after the UI/UX teammate finishes, before the 11:15 PM code freeze.
+- **Next step:** UI/UX teammate polishes the page on top of this branch, then Luther merges PR #4, rebuilds and re exports (commands in section 8), and uploads to the Marketplace.
 
 ---
 
@@ -211,7 +206,9 @@ Status values: `todo`, `in progress`, `done`, `blocked`.
 | 12 | Dockerfile (linux/amd64, tagged image, never `latest`) + Helm chart from DS2 `hackathonmodule` template, slug `aims` | `docker/`, `helm/aims/` | Luther (Claude) | 11:15 PM | done |
 | 12a | Marketplace upload: chart `.zip` + image `.tar` as on-premise asset; screenshot "pending approval" for Kyle | — | Luther | 11:45 PM | todo |
 | 12b | Send tokens privately to the organisers (never in the public issue or repo) | — | Luther | 12:00 AM | todo |
-| 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther | 11:15 PM | todo |
+| 12c | README update (setup + pre-event code disclosure) | `README.md` | Luther (Antigravity) | 11:15 PM | done |
+| 12d | Full page UI language switching (`UI_STRINGS` for EN/SL/RO/EL) + bold tab switcher fix | `app.py`, `HANDOFF.md` | Luther (Claude) | 9:00 PM | done |
+| 12e | Final Docker rebuild (`aims:0.1.0`, `linux/amd64`), `/_stcore/health` check, re export `aims.tar` + `aims-chart.zip` on Luther's Mac. **Do this only after the UI/UX teammate's changes are merged** | `docker/`, `helm/aims/` | Luther | 11:00 PM | todo |
 
 ### Precious: QA + clinic (no code)
 
@@ -254,7 +251,10 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 | Time | Who | What changed |
 | --- | --- | --- |
+| 4 Dec, 8:20 PM | Claude (for Luther) | Task 12d: `UI_STRINGS` in `app.py` translates the whole page (hero, tabs, sidebar, quick prompts, starter cards, metrics, legends, Know Your Air, Bike Station Details, chat drawer) into EN/SL/RO/EL; fixed tab switcher CSS for Streamlit 1.5x+ (react aria tabs); map tab now shows a clear warning instead of a crash when the Connector returns nothing. Docker rebuild moved to Task 12e (after UI freeze) |
 | 4 Dec, 7:53 PM | Precious | Tasks #13 & #14 done: wrote 10 QA test questions and ran all 10 on the live app with screenshots (10/10 passed — all 7 DS2 tools, cross-pilot Cluj compare, Slovenian answer, and Ljubljana out-of-scope refusal verified) |
+| 4 Dec, 7:44 PM | Antigravity (for Luther) | Integrated `assets/aims-logo.svg` into `app.py` & `docker/Dockerfile`, built standalone rightmost Chat Drawer + bold DS2 teal segmented tab switcher, verified `linux/amd64` `aims:0.1.0` Docker container (`HEALTHY after 9s: ok`), passed `helm lint`, exported `aims.tar` & `aims-chart.zip`, updated PR #4 and handed off full-page i18n + final rebuild to Claude |
+| 4 Dec, 7:28 PM | Antigravity (for Luther) | Task #12c + polish: Project NOAH style Live Air Hazard Map (OpenFreeMap Liberty angled textures + PM10 heatmap + district shading), Google Maps style colored traffic roads from `MOMS_STREETS`, clickable ClujBike panel, side-by-side map Chat tab, resilient `gemini-3.5-flash-lite`/`3.1-flash-lite` fallback + 503 retry, instant live chat translation, rounded pill UI polish, updated `README.md`, `DEMO_SCRIPT.md`, and `HANDOFF.md` |
 | 4 Dec, 6:36 PM | Antigravity (for Luther) | Added interactive 3D City Map (`pydeck`, Murska Sobota districts + air/traffic 3D columns, Cluj Napoca live ClujBike 3D columns), upgraded UI branding to A.I.M.S (Air In My Street), and simplified `agent.py` to warm plain language without raw coordinates or hyphens |
 | 4 Dec, 6:31 PM | Claude (for Kyle) | Task #18: `DEMO_SCRIPT.md`, a timed 3:50 narration script (problem, 9 Connector datasets, pre-event disclosure, 4 sidebar questions, Slovenia vs Cluj compare, Slovenian answer, backup plan, rubric checklist) |
 | 4 Dec, 6:19 PM | Antigravity (for Luther) | Tasks #2–#11: built `connector.py`, `tools.py` (all 6 tools + `compare_pilots` + parallel GeoJSON district mapping + WHO/EU limits), `agent.py` (`gemini-3.5-flash` chat AFC + multilingual), and `app.py` (Streamlit UI). Verified live against all 9 DS2 datasets + Gemini |
@@ -272,6 +272,10 @@ Newest at the top. One line per finished change: time (PHT), who, what.
 
 Things you'd want to know before touching the code: decisions, gotchas, half-done work,
 what the Connector actually returns. Newest at the top. Delete notes that are no longer true.
+
+- **UI translations (Task 12d):** every fixed text on the page lives in `UI_STRINGS` near the top of `app.py`, one block per language (`en`, `sl`, `ro`, `el`), and code reads it with `t("key")`. **If you add or change any visible text, add the key to all four blocks** (no hyphens or em dashes). Radios use fixed codes (`moms`/`cluj`, `light`/`dark`, `both`/`traffic`/`air`) with `format_func` for the display text, and the language dropdown has `key="ui_language"`, so switching language never resets the choices. Known limits: switching language jumps back to the first tab (Streamlit rebuilds the tabs when their labels change), and map hover tooltips and AI answers come from `tools.py` / Gemini, not from `UI_STRINGS`. English `SAMPLE_QUESTIONS` are unchanged, so `DEMO_SCRIPT.md` still matches.
+- **Tab switcher CSS:** Streamlit 1.5x and newer draw tabs with `[data-testid="stTab"]` (react aria), not `[data-baseweb="tab"]`. The CSS in `app.py` targets both. `requirements.txt` is not pinned, so the Docker image gets the newest Streamlit: check the page in the container after the rebuild.
+- **Starter cards (for the UI/UX teammate):** on Streamlit 1.68 the four starter card buttons show title and question on one line, cut off with "...". Worth fixing in the redesign.
 
 - **Demo script (Task #18):** `DEMO_SCRIPT.md` clicks the app's sidebar **Try asking** buttons by their exact text. **If anyone edits `SAMPLE_QUESTIONS` in `app.py`, update `DEMO_SCRIPT.md` too.** Traffic data stops at 2 Nov 2026, so the script never says traffic is "live".
 - **Live DS2 dataset facts (verified 4 Dec, 6:10 PM):**

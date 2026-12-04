@@ -8,7 +8,7 @@ Team **2 + 1** · DS2 Hackathon · 4 Dec 2026
 ## Before you hit record
 
 - [ ] App running, **New conversation** pressed, language set to **Auto**.
-- [ ] Sidebar shows **9 of 9 datasets connected** (all green). If not, stop and tell Luther.
+- [ ] Sidebar shows **🟢 DS2 Connector (9 of 9 live)** (expand it to verify all 9 green dots). If not, stop and tell Luther.
 - [ ] Run every question below once before recording, so the Connector cache is warm and answers come fast.
 - [ ] Close `.env`, terminals and anything else that shows a token or key. **No secrets on screen.**
 - [ ] Browser zoom about 110% so the text is readable in the video.
@@ -28,7 +28,7 @@ Team **2 + 1** · DS2 Hackathon · 4 Dec 2026
 
 ## 0:25–0:55 · The DS2 Connector, and disclosure
 
-**Screen:** Luther points the mouse at the sidebar list **Live DS2 Connector Status** (9 green dots).
+**Screen:** Luther expands **🟢 DS2 Connector (9 of 9 live)** in the sidebar (showing all 9 green dots).
 
 > Here are the nine datasets we acquired in the DS2 Portal: seven from the Murska Sobota pilot (air quality, traffic, bike stations, geo, streets, districts and settlements) and two from the Cluj-Napoca pilot.
 > Each one is fetched through the Connector's data plane with its own access token. We don't use any other data source, and if the Connector has no data, the agent says so.
@@ -67,24 +67,25 @@ Team **2 + 1** · DS2 Hackathon · 4 Dec 2026
 
 > It recommends biking or driving and the quietest hour to travel, based on traffic counter history. Three datasets, one answer.
 
-## 2:45–3:15 · Cross-pilot bonus: Slovenia vs Romania
+## 2:45–3:05 · Live Air Hazard Map & Traffic Roads
+
+**Screen:** click the **🗺️ Live Air Hazard Map** tab. Hover over a shaded district (e.g., Ledava or Center) and toggle **Traffic Roads Only** briefly, then switch to **Cluj Napoca (Romania)** and click one ClujBike station to show the right-side **Bike Station Details** panel.
+
+> Citizens don't just get text. A.I.M.S also plots live DS2 sensor readings as an interactive air hazard map with district shading, Google Maps style traffic roads from real Murska Sobota streets, a Know Your Air advisory panel, and clickable live ClujBike stations — plus a side-by-side Chat tab right next to the map.
+
+## 3:05–3:25 · Cross-pilot bonus: Slovenia vs Romania
 
 **Screen:** click *"Compare air quality and bike sharing between Murska Sobota and Cluj Napoca."*
 
-> A.I.M.S isn't limited to one city. It also connects to the Cluj-Napoca pilot in Romania.
+> A.I.M.S isn't limited to one city. It normalizes Slovenian and Romanian schemas side by side: air quality in both cities, and live free bikes across 40 ClujBike stations. Two pilots, two countries, same Connector.
 
-**When the answer appears:**
+## 3:25–3:40 · Cross-pilot bonus: instant languages
 
-> Side by side: air quality in both cities, and live free bikes at Cluj's ClujBike stations. Two pilots, two countries, same Connector.
+**Screen:** switch **Response language** in the sidebar to **Slovenian (Slovenščina)** — the entire previous conversation translates live! *(Optionally flip to **Romanian** or **Greek** too if under 3:35.)*
 
-## 3:15–3:35 · Cross-pilot bonus: languages
+> And for the people who actually live there, switching the language selector translates the entire conversation on the fly into Slovenian, Romanian, or Greek.
 
-**Screen:** set **Response language** to **Slovenian (Slovenščina)**, type *"How is the air quality in Murska Sobota right now?"* and press Enter.
-*(If there's time, switch to Romanian or Greek and ask again. Skip it if the clock is past 3:30.)*
-
-> And for the people who actually live there, it answers in their language: Slovenian, Romanian, or Greek.
-
-## 3:35–3:50 · Close
+## 3:40–3:55 · Close
 
 **Screen:** back to the full chat page.
 
