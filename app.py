@@ -95,17 +95,25 @@ st.markdown(
         color: #f8fafc !important;
     }
 
-    /* Hide Streamlit default chrome clutter and keep top header transparent so hero card is never clipped */
+    /* Hide Streamlit default chrome clutter; disable pointer events on empty top header/toolbar so drawer buttons are always clickable */
     .stDeployButton, [data-testid="stAppDeployButton"], #MainMenu {
         display: none !important;
     }
-    [data-testid="stHeader"] {
+    [data-testid="stHeader"],
+    [data-testid="stToolbar"],
+    [data-testid="stDecoration"] {
         background: transparent !important;
+        pointer-events: none !important;
+    }
+    [data-testid="stHeader"] button,
+    [data-testid="stHeader"] [data-testid="stSidebarCollapsedControl"],
+    [data-testid="stHeader"] [data-testid="stExpandSidebarButton"] {
+        pointer-events: auto !important;
     }
 
     .block-container {
-        padding-top: 3.4rem !important;
-        padding-bottom: 2.5rem !important;
+        padding-top: 3.1rem !important;
+        padding-bottom: 0.75rem !important;
     }
 
     /* Smooth entrance & live pulse keyframes */
@@ -119,22 +127,34 @@ st.markdown(
             transform: translateY(0);
         }
     }
+    @keyframes aimsFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
     @keyframes aimsPulse {
         0%, 100% { opacity: 1; }
         50% { opacity: 0.45; }
     }
 
-    /* Tab content & chat message transitions */
-    [data-baseweb="tab-panel"] {
-        animation: aimsFadeUp 280ms var(--aims-ease) both;
+    /* Tab content & sticky ancestors: keep overflow visible so sticky bottom input works cleanly */
+    [data-testid="stMainBlockContainer"],
+    [data-testid="stTabs"],
+    [data-baseweb="tab-panel"],
+    [role="tabpanel"] {
+        overflow: visible !important;
+    }
+    [data-baseweb="tab-panel"],
+    [role="tabpanel"] {
+        animation: aimsFadeIn 220ms var(--aims-ease) both;
     }
 
     [data-testid="stChatMessage"] {
         animation: aimsFadeUp 260ms var(--aims-ease) both;
         border: 1px solid var(--aims-border);
+        border-left: 2px solid rgba(20, 184, 166, 0.5);
         border-radius: 14px;
-        padding: 1.05rem 1.25rem 1.3rem 1.25rem !important;
-        margin-bottom: 0.85rem;
+        padding: 1rem 1.2rem 1.05rem 1.2rem !important;
+        margin-bottom: 0.9rem;
         background: var(--aims-surface-card) !important;
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
@@ -145,6 +165,133 @@ st.markdown(
     }
     [data-testid="stChatMessage"]:hover {
         border-color: rgba(255, 255, 255, 0.16);
+        border-left-color: rgba(20, 184, 166, 0.75);
+    }
+    /* User messages: clean borderless layout (no card), neatly aligned with teal icon */
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarCustom"] [data-testid="stIconMaterial"]) {
+        background: transparent !important;
+        border: none !important;
+        border-left: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        padding: 0.35rem 0.15rem 0.35rem 0.15rem !important;
+        margin-top: 0.35rem !important;
+        margin-bottom: 0.2rem !important;
+        align-items: center !important;
+    }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"],
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarCustom"] [data-testid="stIconMaterial"]) [data-testid="stChatMessageContent"] {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin-top: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        min-height: 32px !important;
+    }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stElementContainer"],
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarCustom"] [data-testid="stIconMaterial"]) [data-testid="stElementContainer"],
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stMarkdownContainer"],
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarCustom"] [data-testid="stIconMaterial"]) [data-testid="stMarkdownContainer"] {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] p,
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarCustom"] [data-testid="stIconMaterial"]) [data-testid="stChatMessageContent"] p {
+        font-weight: 500 !important;
+        font-size: 0.96rem !important;
+        line-height: 1.35 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #f8fafc !important;
+    }
+
+    /* Main chat tab: sticky bottom input directly inside main_chat_shell (never overlaps sidebar, always stays at bottom) */
+    [class*="st-key-main_chat_shell"] {
+        min-height: calc(100vh - 17.5rem) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: visible !important;
+    }
+    [class*="st-key-main_chat_shell"] > [data-testid="stVerticalBlock"] {
+        flex: 1 1 auto !important;
+        min-height: calc(100vh - 17.5rem) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: visible !important;
+    }
+    [class*="st-key-main_chat_scroll"] {
+        padding-bottom: 1rem !important;
+    }
+    [class*="st-key-main_chat_input_widget"] {
+        margin-top: auto !important;
+        position: sticky !important;
+        bottom: 0 !important;
+        z-index: 40 !important;
+        padding: 0.45rem 0 0.75rem 0 !important;
+        background: transparent !important;
+    }
+
+    /* Collapsible full-height right-edge chat drawer for Live Map (flush top to bottom at any viewport size) */
+    [class*="st-key-map_sidebar_panel"] {
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: min(410px, 92vw) !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        z-index: 999999 !important;
+        background: #0b0f14 !important;
+        border-left: 1px solid rgba(255, 255, 255, 0.11) !important;
+        border-radius: 0 !important;
+        padding: 3.4rem 1.15rem 8.5rem 1.15rem !important;
+        box-shadow: -18px 0 48px rgba(0, 0, 0, 0.72) !important;
+        animation: aimsFadeIn 180ms var(--aims-ease) both;
+        overflow: hidden !important;
+    }
+    [class*="st-key-map_sidebar_messages"] {
+        height: calc(100vh - 15rem) !important;
+        max-height: calc(100vh - 15rem) !important;
+        overflow-y: auto !important;
+        padding-right: 0.25rem !important;
+        padding-bottom: 1rem !important;
+    }
+    [class*="st-key-map_sidebar_input_wrap"] {
+        position: fixed !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: min(410px, 92vw) !important;
+        z-index: 1000001 !important;
+        background: #0b0f14 !important;
+        border-left: 1px solid rgba(255, 255, 255, 0.11) !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+        padding: 0.75rem 1.15rem 0.75rem 1.15rem !important;
+    }
+    [class*="st-key-map_sidebar_close_drawer"],
+    [class*="st-key-map_sidebar_close_drawer"] button {
+        position: relative !important;
+        z-index: 1000005 !important;
+        pointer-events: auto !important;
+        cursor: pointer !important;
+    }
+    [class*="st-key-map_sidebar_close_drawer"] button {
+        border-radius: 999px !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        background: rgba(255, 255, 255, 0.05) !important;
+        color: #e2e8f0 !important;
+        padding: 0.3rem 0.75rem !important;
+        min-height: 32px !important;
+        justify-content: center !important;
+        font-size: 0.8rem !important;
+        font-weight: 600 !important;
+    }
+    [class*="st-key-map_sidebar_close_drawer"] button:hover {
+        color: #ffffff !important;
+        border-color: var(--aims-border-hover) !important;
+        background: rgba(20, 184, 166, 0.16) !important;
+        transform: none !important;
     }
     [data-testid="stChatMessageContent"] {
         padding-bottom: 0.2rem !important;
@@ -456,15 +603,19 @@ st.markdown(
     }
 
     /* Fix Streamlit selectbox & dropdown menu so they match the obsidian glass UI seamlessly */
-    [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+    [data-testid="stSelectbox"] [data-baseweb="select"],
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+        background-color: #131820 !important;
+        color: #f1f5f9 !important;
+        border-radius: 10px !important;
+    }
     [data-testid="stSelectbox"] [data-baseweb="select"] > div > div,
     [data-testid="stTextInput"] > div > div {
-        background-color: rgba(255, 255, 255, 0.04) !important;
+        background-color: transparent !important;
         color: #f1f5f9 !important;
     }
     [data-testid="stSelectbox"] [data-baseweb="select"] > div {
-        border-radius: 10px !important;
-        border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        border: 1px solid rgba(255, 255, 255, 0.11) !important;
         box-shadow: var(--aims-glass-highlight) !important;
         transition: border-color 160ms var(--aims-ease) !important;
     }
@@ -657,6 +808,80 @@ st.markdown(
         padding: 6px;
         box-shadow: var(--aims-glass-highlight);
         flex-shrink: 0;
+    }
+
+    /* Premium dark-glass status / advisory cards (Know Your Air & Bike Station status) */
+    .advisory-card {
+        position: relative;
+        overflow: hidden;
+        border-radius: 14px;
+        padding: 1rem 1.15rem;
+        margin-bottom: 0.95rem;
+        background: rgba(16, 20, 26, 0.82);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px rgba(0, 0, 0, 0.30);
+    }
+    .advisory-card.level-high {
+        border-color: rgba(239, 68, 68, 0.34);
+        border-left: 3px solid #ef4444;
+        background: radial-gradient(ellipse 85% 95% at 0% 0%, rgba(239, 68, 68, 0.16) 0%, transparent 65%), rgba(16, 20, 26, 0.84);
+    }
+    .advisory-card.level-moderate {
+        border-color: rgba(245, 158, 11, 0.34);
+        border-left: 3px solid #f59e0b;
+        background: radial-gradient(ellipse 85% 95% at 0% 0%, rgba(245, 158, 11, 0.15) 0%, transparent 65%), rgba(16, 20, 26, 0.84);
+    }
+    .advisory-card.level-good {
+        border-color: rgba(16, 185, 129, 0.34);
+        border-left: 3px solid #10b981;
+        background: radial-gradient(ellipse 85% 95% at 0% 0%, rgba(16, 185, 129, 0.15) 0%, transparent 65%), rgba(16, 20, 26, 0.84);
+    }
+    .advisory-card.level-info {
+        border-color: rgba(56, 189, 248, 0.30);
+        border-left: 3px solid #38bdf8;
+        background: radial-gradient(ellipse 85% 95% at 0% 0%, rgba(56, 189, 248, 0.13) 0%, transparent 65%), rgba(16, 20, 26, 0.84);
+    }
+    .advisory-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.42rem;
+    }
+    .advisory-title-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .advisory-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        flex-shrink: 0;
+    }
+    .advisory-title {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-size: 0.96rem;
+        font-weight: 700;
+        color: #f8fafc;
+        line-height: 1.25;
+    }
+    .advisory-pill {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .advisory-detail {
+        font-size: 0.86rem;
+        color: #cbd5e1;
+        margin: 0;
+        line-height: 1.48;
     }
 
     .chat-drawer-header {
@@ -1172,6 +1397,37 @@ def _render_tool_badges(tools_used: list[str], model_used: str) -> None:
     st.markdown(f"<div class='tool-badge-row'>{pills}{model_pill}</div>", unsafe_allow_html=True)
 
 
+def _render_advisory_card(level: str, title: str, detail: str, metric_pill: str = "") -> None:
+    """Render a sleek dark-glass status/advisory card instead of a flat Streamlit alert box."""
+    palette = {
+        "high": ("#ef4444", "rgba(239, 68, 68, 0.16)", "#fca5a5", "rgba(239, 68, 68, 0.34)"),
+        "moderate": ("#f59e0b", "rgba(245, 158, 11, 0.16)", "#fcd34d", "rgba(245, 158, 11, 0.34)"),
+        "good": ("#10b981", "rgba(16, 185, 129, 0.16)", "#6ee7b7", "rgba(16, 185, 129, 0.34)"),
+        "info": ("#38bdf8", "rgba(56, 189, 248, 0.15)", "#7dd3fc", "rgba(56, 189, 248, 0.30)"),
+    }
+    dot_c, pill_bg, pill_fg, pill_bd = palette.get(level, palette["info"])
+    pill_html = (
+        f"<span class='advisory-pill' style='background:{pill_bg}; color:{pill_fg}; border-color:{pill_bd};'>{metric_pill}</span>"
+        if metric_pill
+        else ""
+    )
+    st.markdown(
+        f"""
+        <div class="advisory-card level-{level}">
+            <div class="advisory-head">
+                <span class="advisory-title-wrap">
+                    <span class="advisory-dot" style="background:{dot_c}; box-shadow:0 0 8px {dot_c};"></span>
+                    <span class="advisory-title">{title}</span>
+                </span>
+                {pill_html}
+            </div>
+            <p class="advisory-detail">{detail}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def _render_legend(labels: list[str], colors: list[str]) -> None:
     """Show colored legend pills (labels come from UI_STRINGS, colors match the map layers)."""
     pills = "".join(
@@ -1207,7 +1463,6 @@ def _answer_live(prompt: str, language: str, box) -> None:
             with st.spinner(t("checking")):
                 answer, tools_used, model_used = _ask(prompt, language)
             st.write_stream(_typing(answer))
-            _render_tool_badges(tools_used, model_used)
     st.session_state.messages.append(
         {
             "role": "assistant",
@@ -1232,54 +1487,57 @@ def _logo_img(size: int = 34, radius: int = 10) -> str:
 
 @st.fragment
 def _render_side_chat(key_prefix: str, language: str) -> None:
-    """Dedicated rightmost chat drawer styled cleanly beside the map."""
-    hdr_left, hdr_right = st.columns([4, 1], vertical_alignment="center")
-    with hdr_left:
-        st.markdown(
-            f"<div class='chat-drawer-kicker'>{t('drawer_kicker')}</div>",
-            unsafe_allow_html=True,
-        )
-    with hdr_right:
-        if st.button("✕", key=f"{key_prefix}_close_drawer", help=t("close_drawer"), use_container_width=True):
-            st.session_state.map_chat_open = False
-            st.rerun()
-
-    chat_box = st.container(height=470, border=True)
-    with chat_box:
-        drawer_hero = st.empty()
-        if not st.session_state.messages:
-            drawer_hero.markdown(
-                f"""
-                <div class="drawer-hero">
-                    <div style="margin-bottom:0.85rem;">{_logo_img(size=72, radius=999)}</div>
-                    <p style="font-size:0.9rem; opacity:0.8; margin:0; line-height:1.5;">
-                        {t("drawer_hero")}
-                    </p>
-                </div>
-                """,
+    """Collapsible full-height right-edge chat drawer for the Live Air Hazard Map."""
+    with st.container(key="map_sidebar_panel"):
+        hdr_left, hdr_right = st.columns([2.3, 1.4], vertical_alignment="center")
+        with hdr_left:
+            st.markdown(
+                f"<div class='chat-drawer-kicker'>{t('drawer_kicker')}</div>",
                 unsafe_allow_html=True,
             )
-        for msg in st.session_state.messages:
-            avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else USER_AVATAR
-            with st.chat_message(msg["role"], avatar=avatar):
-                st.markdown(msg["content"])
-                if msg["role"] == "assistant":
-                    _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
+        with hdr_right:
+            if st.button(
+                t("hide_chat"),
+                key=f"{key_prefix}_close_drawer",
+                icon=":material/close:",
+                help=t("close_drawer"),
+                use_container_width=True,
+            ):
+                st.session_state.map_chat_open = False
+                st.rerun(scope="app")
 
-    with st.form(f"{key_prefix}_chat_form", clear_on_submit=True):
-        c_in, c_btn = st.columns([3.8, 1.3], gap="small")
-        with c_in:
-            q = st.text_input(
-                t("drawer_input_label"),
-                placeholder=t("drawer_placeholder"),
-                label_visibility="collapsed",
-            )
-        with c_btn:
-            sent = st.form_submit_button(t("send"), use_container_width=True)
-        if sent and q.strip():
+        st.markdown(
+            "<div style='border-bottom:1px solid rgba(255,255,255,0.08); margin:0.15rem 0 0.75rem 0;'></div>",
+            unsafe_allow_html=True,
+        )
+
+        chat_box = st.container(key="map_sidebar_messages", border=False)
+        with chat_box:
+            drawer_hero = st.empty()
+            if not st.session_state.messages:
+                drawer_hero.markdown(
+                    f"""
+                    <div class="drawer-hero" style="padding:2.2rem 0.75rem 1rem 0.75rem;">
+                        <div style="margin-bottom:1rem;">{_logo_img(size=72, radius=999)}</div>
+                        <p style="font-size:0.88rem; color:#94a3b8; margin:0; line-height:1.55;">
+                            {t("drawer_hero")}
+                        </p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            for msg in st.session_state.messages:
+                avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else USER_AVATAR
+                with st.chat_message(msg["role"], avatar=avatar):
+                    st.markdown(msg["content"])
+
+        with st.container(key="map_sidebar_input_wrap"):
+            q = st.chat_input(t("drawer_placeholder"), key=f"{key_prefix}_chat_widget")
+            st.caption(t("drawer_caption"))
+
+        if q and q.strip():
             drawer_hero.empty()
             _answer_live(q.strip(), language, chat_box)
-    st.caption(t("drawer_caption"))
 
 
 if "messages" not in st.session_state:
@@ -1295,7 +1553,7 @@ if "translation_cache" not in st.session_state:
     st.session_state.translation_cache = {}
 
 if "map_chat_open" not in st.session_state:
-    st.session_state.map_chat_open = True
+    st.session_state.map_chat_open = False
 
 # ---------- Sidebar ----------
 with st.sidebar:
@@ -1391,47 +1649,44 @@ tab_chat, tab_map = st.tabs([f":material/forum: {t('tab_chat')}", f":material/ma
 # A fragment reruns only itself, so asking a question no longer reloads the whole page (map, tabs, sidebar).
 @st.fragment
 def _chat_panel(language: str) -> None:
-    welcome_box = st.container()
-    chat_messages_box = st.container()
+    with st.container(key="main_chat_shell"):
+        chat_scroll = st.container(key="main_chat_scroll", border=False)
+        user_input = st.chat_input(t("chat_placeholder"), key="main_chat_input_widget")
 
-    user_input = st.chat_input(t("chat_placeholder"))
-    prompt = user_input or st.session_state.pending_prompt
-    st.session_state.pending_prompt = None
+        prompt = user_input or st.session_state.pending_prompt
+        st.session_state.pending_prompt = None
 
-    if not st.session_state.messages and not prompt:
-        with welcome_box:
-            st.markdown(
-                f"""
-                <div class="welcome-box">
-                    <h4 style="margin:0 0 0.35rem 0;">{t("welcome_title")}</h4>
-                    <p style="margin:0; opacity:0.82; font-size:0.92rem;">
-                        {t("welcome_body").format(map=t("map_tab_name"))}
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            r1c1, r1c2 = st.columns(2, gap="small")
-            r2c1, r2c2 = st.columns(2, gap="small")
-            grid_cols = [r1c1, r1c2, r2c1, r2c2]
-            for idx, (col, (icon, title, q_text)) in enumerate(
-                zip(grid_cols, zip(STARTER_ICONS, t("starter_titles"), t("samples")))
-            ):
-                with col:
-                    if st.button(f"{icon}  {title}\n\n{q_text}", key=f"starter_card_{idx}", use_container_width=True):
-                        st.session_state.pending_prompt = q_text
-                        st.rerun(scope="fragment")
+        with chat_scroll:
+            if not st.session_state.messages and not prompt:
+                st.markdown(
+                    f"""
+                    <div class="welcome-box">
+                        <h4 style="margin:0 0 0.35rem 0;">{t("welcome_title")}</h4>
+                        <p style="margin:0; opacity:0.82; font-size:0.92rem;">
+                            {t("welcome_body").format(map=t("map_tab_name"))}
+                        </p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                r1c1, r1c2 = st.columns(2, gap="small")
+                r2c1, r2c2 = st.columns(2, gap="small")
+                grid_cols = [r1c1, r1c2, r2c1, r2c2]
+                for idx, (col, (icon, title, q_text)) in enumerate(
+                    zip(grid_cols, zip(STARTER_ICONS, t("starter_titles"), t("samples")))
+                ):
+                    with col:
+                        if st.button(f"{icon}  {title}\n\n{q_text}", key=f"starter_card_{idx}", use_container_width=True):
+                            st.session_state.pending_prompt = q_text
+                            st.rerun(scope="fragment")
 
-    with chat_messages_box:
-        for msg in st.session_state.messages:
-            avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else USER_AVATAR
-            with st.chat_message(msg["role"], avatar=avatar):
-                st.markdown(msg["content"])
-                if msg["role"] == "assistant":
-                    _render_tool_badges(msg.get("tools_used", []), msg.get("model_used", ""))
+            for msg in st.session_state.messages:
+                avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else USER_AVATAR
+                with st.chat_message(msg["role"], avatar=avatar):
+                    st.markdown(msg["content"])
 
-    if prompt:
-        _answer_live(prompt, language, chat_messages_box)
+        if prompt:
+            _answer_live(prompt, language, chat_scroll)
 
 
 with tab_chat:
@@ -1439,355 +1694,347 @@ with tab_chat:
 
 # ---------- Tab 2: Interactive Hazard Map ----------
 with tab_map:
-    col_pick, col_style, col_refresh, col_chat_btn = st.columns([2.6, 1.8, 0.9, 1.1], vertical_alignment="center")
-    with col_pick:
-        # Options are fixed codes; format_func shows them in the chosen language.
-        map_city = st.radio(
-            "Choose pilot city",
-            ["moms", "cluj"],
-            format_func=lambda c: t(f"city_{c}"),
-            horizontal=True,
-            key="map_city",
-            label_visibility="collapsed",
-        )
-    with col_style:
-        map_theme = st.radio(
-            "Map style",
-            ["light", "dark"],
-            format_func=lambda c: t(f"style_{c}"),
-            horizontal=True,
-            key="map_theme",
-            label_visibility="collapsed",
-        )
-    with col_refresh:
-        if st.button(t("refresh"), key="refresh_map", icon=":material/refresh:", use_container_width=True):
-            _cached_map_data.clear()
-            st.rerun()
-    with col_chat_btn:
-        chat_btn_label = t("hide_chat") if st.session_state.map_chat_open else t("ask_aims")
-        chat_btn_icon = ":material/dock_to_left:" if st.session_state.map_chat_open else ":material/chat_bubble:"
-        if st.button(chat_btn_label, key="toggle_map_chat", icon=chat_btn_icon, use_container_width=True):
-            st.session_state.map_chat_open = not st.session_state.map_chat_open
-            st.rerun()
+    map_main_col = st.container()
 
-    basemap_url = (
-        "https://tiles.openfreemap.org/styles/liberty"
-        if map_theme == "light"
-        else "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
-    )
-
-    city_key = "cluj" if map_city == "cluj" else "murska sobota"
-    with st.spinner(t("loading_map").format(city=t(f"city_{map_city}"))):
-        try:
-            mdata = _cached_map_data(city_key)
-        except Exception:
-            mdata = None
-    if not mdata:
-        # Never guess numbers: if the Connector gives nothing, say so and skip the map.
-        st.warning(t("map_unavailable"))
-        st.stop()
-
-    tooltip_cfg = {
-        "html": "<div style='max-width:220px; white-space:normal; line-height:1.35; font-size:12px;'>{label}</div>",
-        "style": {
-            "backgroundColor": "#1e293b",
-            "color": "#f8fafc",
-            "borderRadius": "8px",
-            "padding": "6px 10px",
-        },
-    }
-
-    if city_key == "murska sobota":
-        c1, c2, c3 = st.columns(3)
-        pm10_val = mdata.get("pm10_avg")
-        c1.metric(t("metric_avg_pm10"), f"{pm10_val} µg/m³" if pm10_val is not None else t("na"))
-        c2.metric(t("metric_sensors"), mdata.get("sensor_count", 0))
-        c3.metric(t("metric_counters"), mdata.get("counter_count", 0))
-
-        layer_mode = st.radio(
-            "Visible layers",
-            ["both", "traffic", "air"],
-            format_func=lambda c: t(f"layer_{c}"),
-            horizontal=True,
-            key="layer_mode",
-            label_visibility="collapsed",
-        )
-        show_air = layer_mode != "traffic"
-        show_traffic = layer_mode != "air"
-
-        if show_air and show_traffic:
-            _render_legend(t("legend_both"), ["#dc2626", "#f59e0b", "#16a34a"])
-        elif show_traffic:
-            _render_legend(t("legend_traffic"), ["#dc2626", "#f59e0b", "#16a34a"])
-        else:
-            _render_legend(t("legend_air"), ["#dc2626", "#f59e0b", "#10b981"])
-
-        if st.session_state.map_chat_open:
-            col_map, col_guide, col_drawer = st.columns([2.2, 1.05, 1.35], gap="medium")
-        else:
-            col_map, col_guide = st.columns([2.6, 1.4], gap="medium")
-            col_drawer = None
-        with col_map:
-            layers = []
-            if show_air and mdata.get("polygons"):
-                poly_df = pd.DataFrame(mdata["polygons"])
-                layers.append(
-                    pdk.Layer(
-                        "PolygonLayer",
-                        data=poly_df,
-                        get_polygon="polygon",
-                        get_fill_color="fill_color",
-                        get_line_color="line_color",
-                        line_width_min_pixels=1.5,
-                        pickable=True,
-                    )
-                )
-            if show_air and mdata.get("points"):
-                aq_df = pd.DataFrame(mdata["points"])
-                layers.append(
-                    pdk.Layer(
-                        "HeatmapLayer",
-                        data=aq_df,
-                        get_position="[lon, lat]",
-                        get_weight="weight",
-                        radiusPixels=120,
-                        intensity=1.55,
-                        threshold=0.04,
-                        opacity=0.62,
-                        color_range=[
-                            [254, 240, 138, 110],
-                            [251, 191, 36, 165],
-                            [249, 115, 22, 200],
-                            [239, 68, 68, 225],
-                            [185, 28, 28, 240],
-                        ],
-                    )
-                )
-            if show_traffic and mdata.get("traffic_paths"):
-                path_df = pd.DataFrame(mdata["traffic_paths"])
-                layers.append(
-                    pdk.Layer(
-                        "PathLayer",
-                        data=path_df,
-                        get_path="path",
-                        get_color="color",
-                        width_scale=1,
-                        width_min_pixels=6,
-                        width_max_pixels=12,
-                        cap_rounded=True,
-                        joint_rounded=True,
-                        pickable=True,
-                        auto_highlight=True,
-                    )
-                )
-            if show_air and mdata.get("points"):
-                aq_df = pd.DataFrame(mdata["points"])
-                layers.append(
-                    pdk.Layer(
-                        "ScatterplotLayer",
-                        data=aq_df,
-                        get_position="[lon, lat]",
-                        get_radius=90,
-                        radius_min_pixels=6,
-                        radius_max_pixels=11,
-                        get_fill_color="color",
-                        get_line_color=[255, 255, 255, 240],
-                        stroked=True,
-                        line_width_min_pixels=2,
-                        pickable=True,
-                        auto_highlight=True,
-                    )
-                )
-            if show_traffic and mdata.get("traffic_points"):
-                tr_df = pd.DataFrame(mdata["traffic_points"])
-                layers.append(
-                    pdk.Layer(
-                        "ScatterplotLayer",
-                        data=tr_df,
-                        get_position="[lon, lat]",
-                        get_radius=75,
-                        radius_min_pixels=5,
-                        radius_max_pixels=9,
-                        get_fill_color="color",
-                        get_line_color=[255, 255, 255, 255],
-                        stroked=True,
-                        line_width_min_pixels=2,
-                        pickable=True,
-                        auto_highlight=True,
-                    )
-                )
-
-            view = pdk.ViewState(
-                latitude=mdata["center"]["lat"],
-                longitude=mdata["center"]["lon"],
-                zoom=13.4,
-                pitch=42,
-                bearing=-18,
+    with map_main_col:
+        col_pick, col_style, col_refresh, col_chat_btn = st.columns([2.5, 1.7, 0.95, 1.15], vertical_alignment="center")
+        with col_pick:
+            # Options are fixed codes; format_func shows them in the chosen language.
+            map_city = st.radio(
+                "Choose pilot city",
+                ["moms", "cluj"],
+                format_func=lambda c: t(f"city_{c}"),
+                horizontal=True,
+                key="map_city",
+                label_visibility="collapsed",
             )
-            st.pydeck_chart(
-                pdk.Deck(
-                    map_style=basemap_url,
-                    initial_view_state=view,
-                    layers=layers,
-                    tooltip=tooltip_cfg,
-                ),
-                use_container_width=True,
+        with col_style:
+            map_theme = st.radio(
+                "Map style",
+                ["light", "dark"],
+                format_func=lambda c: t(f"style_{c}"),
+                horizontal=True,
+                key="map_theme",
+                label_visibility="collapsed",
             )
-            st.caption(
-                t("caption_moms").format(
-                    sources="MOMS Air quality measurements v2, MOMS Traffic count v2, MOMS Get Geo, MOMS City Districts, MOMS Streets"
-                )
-            )
+        with col_refresh:
+            if st.button(t("refresh"), key="refresh_map", icon=":material/refresh:", use_container_width=True):
+                _cached_map_data.clear()
+                st.rerun()
+        with col_chat_btn:
+            chat_btn_label = t("hide_chat") if st.session_state.map_chat_open else t("ask_aims")
+            chat_btn_icon = ":material/dock_to_left:" if st.session_state.map_chat_open else ":material/chat_bubble:"
+            if st.button(chat_btn_label, key="toggle_map_chat", icon=chat_btn_icon, use_container_width=True):
+                st.session_state.map_chat_open = not st.session_state.map_chat_open
+                st.rerun()
 
-        with col_guide:
-            st.markdown(f"#### {t('know_your_air')}")
-            if pm10_val is None:
-                st.info(f"**{t('no_pm10_title')}**\n\n{t('no_pm10_detail')}")
+        basemap_url = (
+            "https://tiles.openfreemap.org/styles/liberty"
+            if map_theme == "light"
+            else "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+        )
+
+        city_key = "cluj" if map_city == "cluj" else "murska sobota"
+        with st.spinner(t("loading_map").format(city=t(f"city_{map_city}"))):
+            try:
+                mdata = _cached_map_data(city_key)
+            except Exception:
+                mdata = None
+        if not mdata:
+            # Never guess numbers: if the Connector gives nothing, say so and skip the map.
+            st.warning(t("map_unavailable"))
+            st.stop()
+
+        tooltip_cfg = {
+            "html": "<div style='max-width:220px; white-space:normal; line-height:1.35; font-size:12px;'>{label}</div>",
+            "style": {
+                "backgroundColor": "#1e293b",
+                "color": "#f8fafc",
+                "borderRadius": "8px",
+                "padding": "6px 10px",
+            },
+        }
+
+        if city_key == "murska sobota":
+            c1, c2, c3 = st.columns(3)
+            pm10_val = mdata.get("pm10_avg")
+            c1.metric(t("metric_avg_pm10"), f"{pm10_val} µg/m³" if pm10_val is not None else t("na"))
+            c2.metric(t("metric_sensors"), mdata.get("sensor_count", 0))
+            c3.metric(t("metric_counters"), mdata.get("counter_count", 0))
+
+            layer_mode = st.radio(
+                "Visible layers",
+                ["both", "traffic", "air"],
+                format_func=lambda c: t(f"layer_{c}"),
+                horizontal=True,
+                key="layer_mode",
+                label_visibility="collapsed",
+            )
+            show_air = layer_mode != "traffic"
+            show_traffic = layer_mode != "air"
+
+            if show_air and show_traffic:
+                _render_legend(t("legend_both"), ["#dc2626", "#f59e0b", "#16a34a"])
+            elif show_traffic:
+                _render_legend(t("legend_traffic"), ["#dc2626", "#f59e0b", "#16a34a"])
             else:
-                if pm10_val > 50:
-                    level, show = "high", st.error
-                elif pm10_val > 45:
-                    level, show = "moderate", st.warning
+                _render_legend(t("legend_air"), ["#dc2626", "#f59e0b", "#10b981"])
+
+            col_map, col_guide = st.columns([2.25, 1.15], gap="medium")
+            with col_map:
+                layers = []
+                if show_air and mdata.get("polygons"):
+                    poly_df = pd.DataFrame(mdata["polygons"])
+                    layers.append(
+                        pdk.Layer(
+                            "PolygonLayer",
+                            data=poly_df,
+                            get_polygon="polygon",
+                            get_fill_color="fill_color",
+                            get_line_color="line_color",
+                            line_width_min_pixels=1.5,
+                            pickable=True,
+                        )
+                    )
+                if show_air and mdata.get("points"):
+                    aq_df = pd.DataFrame(mdata["points"])
+                    layers.append(
+                        pdk.Layer(
+                            "HeatmapLayer",
+                            data=aq_df,
+                            get_position="[lon, lat]",
+                            get_weight="weight",
+                            radiusPixels=120,
+                            intensity=1.55,
+                            threshold=0.04,
+                            opacity=0.62,
+                            color_range=[
+                                [254, 240, 138, 110],
+                                [251, 191, 36, 165],
+                                [249, 115, 22, 200],
+                                [239, 68, 68, 225],
+                                [185, 28, 28, 240],
+                            ],
+                        )
+                    )
+                if show_traffic and mdata.get("traffic_paths"):
+                    path_df = pd.DataFrame(mdata["traffic_paths"])
+                    layers.append(
+                        pdk.Layer(
+                            "PathLayer",
+                            data=path_df,
+                            get_path="path",
+                            get_color="color",
+                            width_scale=1,
+                            width_min_pixels=6,
+                            width_max_pixels=12,
+                            cap_rounded=True,
+                            joint_rounded=True,
+                            pickable=True,
+                            auto_highlight=True,
+                        )
+                    )
+                if show_air and mdata.get("points"):
+                    aq_df = pd.DataFrame(mdata["points"])
+                    layers.append(
+                        pdk.Layer(
+                            "ScatterplotLayer",
+                            data=aq_df,
+                            get_position="[lon, lat]",
+                            get_radius=90,
+                            radius_min_pixels=6,
+                            radius_max_pixels=11,
+                            get_fill_color="color",
+                            get_line_color=[255, 255, 255, 240],
+                            stroked=True,
+                            line_width_min_pixels=2,
+                            pickable=True,
+                            auto_highlight=True,
+                        )
+                    )
+                if show_traffic and mdata.get("traffic_points"):
+                    tr_df = pd.DataFrame(mdata["traffic_points"])
+                    layers.append(
+                        pdk.Layer(
+                            "ScatterplotLayer",
+                            data=tr_df,
+                            get_position="[lon, lat]",
+                            get_radius=75,
+                            radius_min_pixels=5,
+                            radius_max_pixels=9,
+                            get_fill_color="color",
+                            get_line_color=[255, 255, 255, 255],
+                            stroked=True,
+                            line_width_min_pixels=2,
+                            pickable=True,
+                            auto_highlight=True,
+                        )
+                    )
+
+                view = pdk.ViewState(
+                    latitude=mdata["center"]["lat"],
+                    longitude=mdata["center"]["lon"],
+                    zoom=13.4,
+                    pitch=42,
+                    bearing=-18,
+                )
+                st.pydeck_chart(
+                    pdk.Deck(
+                        map_style=basemap_url,
+                        initial_view_state=view,
+                        layers=layers,
+                        tooltip=tooltip_cfg,
+                    ),
+                    use_container_width=True,
+                )
+                st.caption(
+                    t("caption_moms").format(
+                        sources="MOMS Air quality measurements v2, MOMS Traffic count v2, MOMS Get Geo, MOMS City Districts, MOMS Streets"
+                    )
+                )
+
+            with col_guide:
+                st.markdown(f"#### {t('know_your_air')}")
+                if pm10_val is None:
+                    _render_advisory_card("info", t("no_pm10_title"), t("no_pm10_detail"))
                 else:
-                    level, show = "good", st.success
-                show(f"**{t(level + '_title')} ({pm10_val} µg/m³)**\n\n{t(level + '_detail')}")
-                tips = "\n".join(f"* {tip}" for tip in t(level + "_tips"))
-                st.markdown(f"**{t('what_to_do')}**\n{tips}")
-        if col_drawer is not None:
-            with col_drawer:
-                _render_side_chat("moms_map", language)
-    else:
-        c1, c2, c3 = st.columns(3)
-        pm10_val = mdata.get("pm10_latest")
-        c1.metric(t("metric_latest_pm10"), f"{pm10_val} µg/m³" if pm10_val is not None else t("na"))
-        c2.metric(t("metric_stations"), mdata.get("active_stations", 0))
-        c3.metric(t("metric_free_bikes_now"), mdata.get("total_free_bikes", 0))
-
-        _render_legend(t("legend_bikes"), ["#10b981", "#f59e0b", "#ef4444"])
-
-        stations = mdata.get("points", [])
-        if st.session_state.map_chat_open:
-            col_map, col_info, col_drawer_ro = st.columns([2.2, 1.05, 1.35], gap="medium")
+                    if pm10_val > 50:
+                        level = "high"
+                    elif pm10_val > 45:
+                        level = "moderate"
+                    else:
+                        level = "good"
+                    _render_advisory_card(level, t(level + "_title"), t(level + "_detail"), f"{pm10_val} µg/m³")
+                    tips = "\n".join(f"* {tip}" for tip in t(level + "_tips"))
+                    st.markdown(f"**{t('what_to_do')}**\n{tips}")
         else:
-            col_map, col_info = st.columns([2.6, 1.4], gap="medium")
-            col_drawer_ro = None
+            c1, c2, c3 = st.columns(3)
+            pm10_val = mdata.get("pm10_latest")
+            c1.metric(t("metric_latest_pm10"), f"{pm10_val} µg/m³" if pm10_val is not None else t("na"))
+            c2.metric(t("metric_stations"), mdata.get("active_stations", 0))
+            c3.metric(t("metric_free_bikes_now"), mdata.get("total_free_bikes", 0))
 
-        with col_map:
-            layers = []
-            if stations:
-                bike_df = pd.DataFrame(stations)
-                layers.append(
-                    pdk.Layer(
-                        "ScatterplotLayer",
-                        id="cluj_bikes_layer",
-                        data=bike_df,
-                        get_position="[lon, lat]",
-                        get_radius=105,
-                        radius_min_pixels=7,
-                        radius_max_pixels=14,
-                        get_fill_color="color",
-                        get_line_color=[255, 255, 255, 245],
-                        stroked=True,
-                        line_width_min_pixels=2,
-                        pickable=True,
-                        auto_highlight=True,
+            _render_legend(t("legend_bikes"), ["#10b981", "#f59e0b", "#ef4444"])
+
+            stations = mdata.get("points", [])
+            col_map, col_info = st.columns([2.25, 1.15], gap="medium")
+
+            with col_map:
+                layers = []
+                if stations:
+                    bike_df = pd.DataFrame(stations)
+                    layers.append(
+                        pdk.Layer(
+                            "ScatterplotLayer",
+                            id="cluj_bikes_layer",
+                            data=bike_df,
+                            get_position="[lon, lat]",
+                            get_radius=105,
+                            radius_min_pixels=7,
+                            radius_max_pixels=14,
+                            get_fill_color="color",
+                            get_line_color=[255, 255, 255, 245],
+                            stroked=True,
+                            line_width_min_pixels=2,
+                            pickable=True,
+                            auto_highlight=True,
+                        )
                     )
-                )
-                layers.append(
-                    pdk.Layer(
-                        "TextLayer",
-                        id="cluj_bike_labels",
-                        data=bike_df,
-                        get_position="[lon, lat]",
-                        get_text="short_label",
-                        get_size=12,
-                        get_color=[15, 23, 42, 240] if map_theme == "light" else [248, 250, 252, 240],
-                        get_background_color=[255, 255, 255, 215] if map_theme == "light" else [15, 23, 42, 210],
-                        background=True,
-                        background_padding=[4, 2, 4, 2],
-                        get_pixel_offset=[0, -18],
-                        get_alignment_baseline="'bottom'",
-                        pickable=True,
+                    layers.append(
+                        pdk.Layer(
+                            "TextLayer",
+                            id="cluj_bike_labels",
+                            data=bike_df,
+                            get_position="[lon, lat]",
+                            get_text="short_label",
+                            get_size=12,
+                            get_color=[15, 23, 42, 240] if map_theme == "light" else [248, 250, 252, 240],
+                            get_background_color=[255, 255, 255, 215] if map_theme == "light" else [15, 23, 42, 210],
+                            background=True,
+                            background_padding=[4, 2, 4, 2],
+                            get_pixel_offset=[0, -18],
+                            get_alignment_baseline="'bottom'",
+                            pickable=True,
+                        )
                     )
+
+                view = pdk.ViewState(
+                    latitude=mdata["center"]["lat"],
+                    longitude=mdata["center"]["lon"],
+                    zoom=13.4,
+                    pitch=42,
+                    bearing=15,
+                )
+                chart_state = st.pydeck_chart(
+                    pdk.Deck(
+                        map_style=basemap_url,
+                        initial_view_state=view,
+                        layers=layers,
+                        tooltip=tooltip_cfg,
+                    ),
+                    use_container_width=True,
+                    on_select="rerun",
+                    selection_mode="single-object",
+                    key="cluj_bike_map",
+                )
+                st.caption(
+                    t("caption_cluj").format(sources="ClujBike Stations, Cluj Airquality History")
                 )
 
-            view = pdk.ViewState(
-                latitude=mdata["center"]["lat"],
-                longitude=mdata["center"]["lon"],
-                zoom=13.4,
-                pitch=42,
-                bearing=15,
-            )
-            chart_state = st.pydeck_chart(
-                pdk.Deck(
-                    map_style=basemap_url,
-                    initial_view_state=view,
-                    layers=layers,
-                    tooltip=tooltip_cfg,
-                ),
-                use_container_width=True,
-                on_select="rerun",
-                selection_mode="single-object",
-                key="cluj_bike_map",
-            )
-            st.caption(
-                t("caption_cluj").format(sources="ClujBike Stations, Cluj Airquality History")
-            )
+            clicked_name = None
+            if chart_state and getattr(chart_state, "selection", None):
+                objects = chart_state.selection.get("objects", {})
+                for layer_objs in objects.values():
+                    if layer_objs:
+                        clicked_name = layer_objs[0].get("name")
+                        break
 
-        clicked_name = None
-        if chart_state and getattr(chart_state, "selection", None):
-            objects = chart_state.selection.get("objects", {})
-            for layer_objs in objects.values():
-                if layer_objs:
-                    clicked_name = layer_objs[0].get("name")
-                    break
-
-        with col_info:
-            st.markdown(f"#### {t('bike_details')}")
-            station_names = [s["name"] for s in stations]
-            default_idx = station_names.index(clicked_name) if clicked_name in station_names else 0
-            selected_name = (
-                st.selectbox(
-                    t("selected_station"),
-                    station_names,
-                    index=default_idx,
-                    label_visibility="collapsed",
+            with col_info:
+                st.markdown(f"#### {t('bike_details')}")
+                station_names = [s["name"] for s in stations]
+                default_idx = station_names.index(clicked_name) if clicked_name in station_names else 0
+                selected_name = (
+                    st.selectbox(
+                        t("selected_station"),
+                        station_names,
+                        index=default_idx,
+                        label_visibility="collapsed",
+                    )
+                    if station_names
+                    else None
                 )
-                if station_names
-                else None
-            )
 
-            sel = next((s for s in stations if s["name"] == selected_name), None)
-            if sel:
-                total = max(sel.get("total_slots", 0), 1)
-                free_b = sel.get("free_bikes", 0)
-                free_d = sel.get("free_docks", 0)
-                serv_d = sel.get("service_docks", 0)
+                sel = next((s for s in stations if s["name"] == selected_name), None)
+                if sel:
+                    total = max(sel.get("total_slots", 0), 1)
+                    free_b = sel.get("free_bikes", 0)
+                    free_d = sel.get("free_docks", 0)
+                    serv_d = sel.get("service_docks", 0)
 
-                if not sel.get("active", True):
-                    st.error(f"**{sel['name']}**\n\n{t('station_inactive')}")
-                elif free_b >= 5:
-                    st.success(f"**{sel['name']}**\n\n{t('bikes_plenty').format(n=free_b)}")
-                elif free_b >= 1:
-                    st.warning(f"**{sel['name']}**\n\n{t('bikes_low').format(n=free_b)}")
+                    if not sel.get("active", True):
+                        _render_advisory_card("high", sel["name"], t("station_inactive"))
+                    elif free_b >= 5:
+                        _render_advisory_card("good", sel["name"], t("bikes_plenty").format(n=free_b), f"{free_b}/{total}")
+                    elif free_b >= 1:
+                        _render_advisory_card("moderate", sel["name"], t("bikes_low").format(n=free_b), f"{free_b}/{total}")
+                    else:
+                        _render_advisory_card("high", sel["name"], t("bikes_none"), f"0/{total}")
+
+                    with st.container(horizontal=True, gap="small"):
+                        st.metric(t("free_bikes"), free_b)
+                        st.metric(t("free_docks"), free_d)
+                    st.progress(min(free_b / total, 1.0), text=t("docks_progress").format(b=free_b, t=total))
+                    status_word = t("active") if sel.get("active", True) else t("inactive")
+                    st.markdown(
+                        f"""
+                        * **{t('station_id')}:** `{sel.get('id', 'N/A')}`
+                        * **{t('total_capacity')}:** {sel.get('total_slots', 0)} {t('docks_unit')}
+                        * **{t('out_of_service')}:** {serv_d}
+                        * **{t('status')}:** {status_word}
+                        """
+                    )
                 else:
-                    st.error(f"**{sel['name']}**\n\n{t('bikes_none')}")
+                    st.info(t("click_station"))
 
-                m1, m2 = st.columns(2)
-                m1.metric(t("free_bikes"), free_b)
-                m2.metric(t("free_docks"), free_d)
-                st.progress(min(free_b / total, 1.0), text=t("docks_progress").format(b=free_b, t=total))
-                status_word = t("active") if sel.get("active", True) else t("inactive")
-                st.markdown(
-                    f"""
-                    * **{t('station_id')}:** `{sel.get('id', 'N/A')}`
-                    * **{t('total_capacity')}:** {sel.get('total_slots', 0)} {t('docks_unit')}
-                    * **{t('out_of_service')}:** {serv_d}
-                    * **{t('status')}:** {status_word}
-                    """
-                )
-            else:
-                st.info(t("click_station"))
-        if col_drawer_ro is not None:
-            with col_drawer_ro:
-                _render_side_chat("cluj_map", language)
+    if st.session_state.map_chat_open:
+        _render_side_chat("map_sidebar", language)
